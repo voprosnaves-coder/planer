@@ -224,6 +224,49 @@
                 <div id="habits-list" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
             </div>
 
+            <!-- Планирование по дням недели (Пн-Вс) -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xs font-bold text-ios-gray uppercase tracking-wider">План по дням недели</h3>
+                        <p id="week-range-label" class="text-xs font-bold mt-0.5 text-ios-blue"></p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="shiftWeek(-1)" aria-label="Предыдущая неделя" class="ios-btn w-8 h-8 rounded-xl bg-ios-bg dark:bg-ios-darkSecondary flex items-center justify-center text-xs font-bold">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button onclick="resetWeekToCurrent()" class="ios-btn px-2.5 h-8 rounded-xl bg-ios-bg dark:bg-ios-darkSecondary text-[11px] font-bold text-ios-blue">
+                            Эта неделя
+                        </button>
+                        <button onclick="shiftWeek(1)" aria-label="Следующая неделя" class="ios-btn w-8 h-8 rounded-xl bg-ios-bg dark:bg-ios-darkSecondary flex items-center justify-center text-xs font-bold">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Полоса дней недели Пн-Вс -->
+                <div id="week-days-strip" class="grid grid-cols-7 gap-1.5"></div>
+
+                <!-- Расчёт загрузки выбранного дня и недели -->
+                <div class="bg-ios-bg dark:bg-ios-darkSecondary rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p id="selected-day-title" class="text-xs font-extrabold truncate">Понедельник</p>
+                        <p id="selected-day-load-sub" class="text-[11px] text-ios-gray truncate">Загрузка дня: 0% • 0 дел</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span id="weekly-load-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-ios-blue/12 text-ios-blue">
+                            Неделя: 0%
+                        </span>
+                        <button onclick="openModal('weekTask')" class="ios-btn px-3 py-1.5 rounded-xl bg-ios-blue text-white text-xs font-bold">
+                            + План
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Задачи выбранного дня недели -->
+                <div id="week-day-tasks-list" class="space-y-2"></div>
+            </div>
+
             <!-- Список задач дня -->
             <div>
                 <div class="flex items-center justify-between mb-2.5 px-1">
@@ -500,6 +543,37 @@
             </div>
         </section>
 
+        <!-- ========================================== -->
+        <!-- ЭКРАН 6: ВСТРЕЧИ И КОММЕНТАРИИ             -->
+        <!-- ========================================== -->
+        <section id="tab-meetings" class="tab-view hidden space-y-5">
+            <!-- Сводка встреч -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-ios-purple via-indigo-600 to-ios-blue text-white rounded-[26px] p-5 shadow-lg shadow-ios-purple/20">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-full backdrop-blur-md">
+                            <i class="fa-solid fa-handshake"></i> Журнал встреч
+                        </span>
+                        <h2 id="meetings-count-label" class="text-3xl font-extrabold mt-1.5 tracking-tight">0 встреч</h2>
+                        <p id="meetings-next-label" class="text-xs text-purple-100 mt-0.5">Ближайших событий пока нет</p>
+                    </div>
+                    <button onclick="openModal('meeting')" class="ios-btn px-4 py-2.5 rounded-2xl bg-white text-ios-purple font-extrabold text-xs shadow-md">
+                        + Встреча
+                    </button>
+                </div>
+            </div>
+
+            <!-- Фильтр статусов встреч -->
+            <div class="flex gap-1.5 bg-ios-separator/70 dark:bg-ios-darkSecondary p-1 rounded-2xl text-xs">
+                <button onclick="setMeetingFilter('all')" id="mfilter-all" class="flex-1 py-1.5 rounded-xl font-bold bg-white dark:bg-ios-darkCard shadow-sm">Все</button>
+                <button onclick="setMeetingFilter('upcoming')" id="mfilter-upcoming" class="flex-1 py-1.5 rounded-xl font-semibold text-ios-gray">Предстоящие</button>
+                <button onclick="setMeetingFilter('done')" id="mfilter-done" class="flex-1 py-1.5 rounded-xl font-semibold text-ios-gray">Проведённые</button>
+            </div>
+
+            <!-- Список встреч с комментариями -->
+            <div id="meetings-list" class="space-y-3"></div>
+        </section>
+
     </main>
 
     <!-- Плавающая кнопка быстрого создания (+) -->
@@ -508,29 +582,33 @@
     </button>
 
     <!-- ========================================== -->
-    <!-- НИЖНЯЯ НАВИГАЦИЯ iOS (5 ВКЛАДОК)           -->
+    <!-- НИЖНЯЯ НАВИГАЦИЯ iOS (6 КОМПАКТНЫХ ВКЛАДОК) -->
     <!-- ========================================== -->
     <nav class="fixed bottom-0 left-0 right-0 z-40 ios-blur bg-white/88 dark:bg-ios-darkCard/88 border-t border-ios-separator/60 dark:border-ios-darkSeparator/60" style="padding-bottom: env(safe-area-inset-bottom);">
-        <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
-            <button onclick="switchTab('today')" id="nav-today" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-blue">
-                <i class="fa-solid fa-calendar-check text-[17px]"></i>
-                <span class="text-[10px] font-bold">Сегодня</span>
+        <div class="max-w-lg mx-auto grid grid-cols-6 h-16 px-0.5">
+            <button onclick="switchTab('today')" id="nav-today" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-blue min-w-0">
+                <i class="fa-solid fa-calendar-check text-[15px]"></i>
+                <span class="text-[9px] font-bold truncate max-w-full px-0.5">Сегодня</span>
             </button>
-            <button onclick="switchTab('reminders')" id="nav-reminders" class="nav-item relative flex flex-col items-center justify-center gap-1 text-ios-gray">
-                <i class="fa-solid fa-bell text-[17px]"></i>
-                <span class="text-[10px] font-semibold">Сигналы</span>
+            <button onclick="switchTab('meetings')" id="nav-meetings" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray min-w-0">
+                <i class="fa-solid fa-handshake text-[15px]"></i>
+                <span class="text-[9px] font-semibold truncate max-w-full px-0.5">Встречи</span>
             </button>
-            <button onclick="switchTab('finance')" id="nav-finance" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray">
-                <i class="fa-solid fa-wallet text-[17px]"></i>
-                <span class="text-[10px] font-semibold">Финансы</span>
+            <button onclick="switchTab('reminders')" id="nav-reminders" class="nav-item relative flex flex-col items-center justify-center gap-1 text-ios-gray min-w-0">
+                <i class="fa-solid fa-bell text-[15px]"></i>
+                <span class="text-[9px] font-semibold truncate max-w-full px-0.5">Сигналы</span>
             </button>
-            <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray">
-                <i class="fa-solid fa-chart-pie text-[17px]"></i>
-                <span class="text-[10px] font-semibold">Графики</span>
+            <button onclick="switchTab('finance')" id="nav-finance" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray min-w-0">
+                <i class="fa-solid fa-wallet text-[15px]"></i>
+                <span class="text-[9px] font-semibold truncate max-w-full px-0.5">Финансы</span>
             </button>
-            <button onclick="switchTab('goals')" id="nav-goals" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray">
-                <i class="fa-solid fa-bullseye text-[17px]"></i>
-                <span class="text-[10px] font-semibold">Цели</span>
+            <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray min-w-0">
+                <i class="fa-solid fa-chart-pie text-[15px]"></i>
+                <span class="text-[9px] font-semibold truncate max-w-full px-0.5">Графики</span>
+            </button>
+            <button onclick="switchTab('goals')" id="nav-goals" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray min-w-0">
+                <i class="fa-solid fa-bullseye text-[15px]"></i>
+                <span class="text-[9px] font-semibold truncate max-w-full px-0.5">Цели</span>
             </button>
         </div>
     </nav>
@@ -585,6 +663,11 @@
                 { id: 3, title: 'Проверить дневной лимит расходов', time: '17:00', priority: 'medium', completed: false },
                 { id: 4, title: 'Вечерняя прогулка и чтение 30 мин', time: '20:00', priority: 'low', completed: false }
             ],
+            weeklyTasks: [
+                { id: 401, date: getTodayStr(0), title: 'Подготовить план на следующую неделю', time: '16:30', completed: false },
+                { id: 402, date: getTodayStr(1), title: 'Закупка продуктов и проверка бюджета', time: '11:00', completed: false },
+                { id: 403, date: getTodayStr(2), title: 'Тренировка и восстановление', time: '18:00', completed: false }
+            ],
             habits: [
                 { id: 101, name: 'Вода 2л', icon: '💧', streak: 6, doneToday: true },
                 { id: 102, name: 'Чтение', icon: '📚', streak: 14, doneToday: false },
@@ -636,12 +719,41 @@
                 { id: 302, title: 'Путешествие к морю', target: 260000, saved: 110000, monthsLeft: 6, icon: '✈️' },
                 { id: 303, title: 'Финансовая подушка', target: 500000, saved: 320000, monthsLeft: 9, icon: '🛡️' }
             ],
+            meetings: [
+                {
+                    id: 601,
+                    title: 'Обсуждение запуска проекта с командой',
+                    date: getTodayStr(0),
+                    time: '18:30',
+                    participant: 'Артём и дизайн-команда',
+                    location: 'Zoom / Переговорная А',
+                    format: 'Онлайн',
+                    status: 'upcoming',
+                    comments: [
+                        { id: 701, text: 'Подготовить список задач на следующую неделю и проверить сроки.', createdAt: 'Сегодня, 14:10' }
+                    ]
+                },
+                {
+                    id: 602,
+                    title: 'Встреча по аренде и финансам',
+                    date: getTodayStr(2),
+                    time: '13:00',
+                    participant: 'Елена (управляющая)',
+                    location: 'Офис в центре',
+                    format: 'Лично',
+                    status: 'upcoming',
+                    comments: []
+                }
+            ],
             weeklyProductivity: [72, 85, 68, 92, 80, 95, 50]
         };
 
         let appState = loadState();
         let currentTab = 'today';
         let taskFilter = 'all';
+        let meetingFilter = 'all';
+        let weekOffset = 0;
+        let selectedWeekDate = getTodayStr(0);
         let charts = {};
         let islandTimeout = null;
 
@@ -695,6 +807,7 @@
 
             const titles = {
                 today: 'Сегодня',
+                meetings: 'Встречи',
                 reminders: 'Напоминания',
                 finance: 'Финансы',
                 analytics: 'Графики',
@@ -1190,6 +1303,9 @@
             const stats = getFinanceStats();
             document.getElementById('today-widget-limit').textContent = formatMoney(stats.dailySafeLimit);
 
+            // Рендер недельного планирования Пн-Вс
+            renderWeeklyPlanner();
+
             // Рендер привычек
             const habitsContainer = document.getElementById('habits-list');
             habitsContainer.innerHTML = appState.habits.map(habit => `
@@ -1279,6 +1395,155 @@
             saveState();
             renderToday();
             showToast('Задача удалена');
+        }
+
+        // ==========================================
+        // 5B. ПЛАНИРОВАНИЕ ПО ДНЯМ НЕДЕЛИ (ПН-ВС)
+        // ==========================================
+        function getMondayOfWeek(offsetWeeks = 0) {
+            const now = new Date();
+            const day = now.getDay(); // 0 (Вс) .. 6 (Сб)
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diffToMonday + offsetWeeks * 7);
+            monday.setHours(0, 0, 0, 0);
+            return monday;
+        }
+
+        function formatDateISO(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function shiftWeek(delta) {
+            weekOffset += delta;
+            const monday = getMondayOfWeek(weekOffset);
+            selectedWeekDate = formatDateISO(monday);
+            renderWeeklyPlanner();
+        }
+
+        function resetWeekToCurrent() {
+            weekOffset = 0;
+            selectedWeekDate = getTodayStr(0);
+            renderWeeklyPlanner();
+        }
+
+        function selectWeekDay(dateStr) {
+            selectedWeekDate = dateStr;
+            renderWeeklyPlanner();
+        }
+
+        function renderWeeklyPlanner() {
+            const monday = getMondayOfWeek(weekOffset);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+
+            const rangeStr = `${monday.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} — ${sunday.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+            document.getElementById('week-range-label').textContent = rangeStr;
+
+            const dayShortNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+            const dayFullNames = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+            const todayIso = getTodayStr(0);
+
+            const weekDays = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const iso = formatDateISO(d);
+                const dayTasks = appState.weeklyTasks.filter(t => t.date === iso);
+                const doneCount = dayTasks.filter(t => t.completed).length;
+                const loadPct = dayTasks.length > 0 ? Math.min(100, Math.round((dayTasks.length / 4) * 100)) : 0;
+                weekDays.push({
+                    iso,
+                    dayNum: d.getDate(),
+                    shortName: dayShortNames[i],
+                    fullName: dayFullNames[i],
+                    tasks: dayTasks,
+                    doneCount,
+                    loadPct,
+                    isToday: iso === todayIso
+                });
+            }
+
+            if (!weekDays.some(d => d.iso === selectedWeekDate)) {
+                selectedWeekDate = weekDays[0].iso;
+            }
+
+            const stripEl = document.getElementById('week-days-strip');
+            stripEl.innerHTML = weekDays.map(d => {
+                const isSelected = d.iso === selectedWeekDate;
+                return `
+                    <button type="button" onclick="selectWeekDay('${d.iso}')" class="ios-btn rounded-2xl py-2 px-1 flex flex-col items-center justify-between border transition-all ${
+                        isSelected
+                            ? 'bg-ios-blue text-white border-ios-blue shadow-md shadow-ios-blue/25'
+                            : d.isToday
+                                ? 'bg-ios-blue/10 border-ios-blue/40 text-ios-blue'
+                                : 'bg-ios-bg dark:bg-ios-darkSecondary border-transparent text-black dark:text-white'
+                    }">
+                        <span class="text-[10px] font-bold ${isSelected ? 'text-blue-100' : 'text-ios-gray'}">${d.shortName}</span>
+                        <span class="text-sm font-extrabold my-0.5">${d.dayNum}</span>
+                        <div class="flex items-center gap-0.5 h-2">
+                            ${d.tasks.length > 0
+                                ? `<span class="text-[9px] font-extrabold px-1 rounded-full ${isSelected ? 'bg-white/25 text-white' : 'bg-ios-blue/15 text-ios-blue'}">${d.tasks.length}</span>`
+                                : `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white/40' : 'bg-ios-gray/30'}"></span>`
+                            }
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const activeDay = weekDays.find(d => d.iso === selectedWeekDate) || weekDays[0];
+            const totalWeekTasks = weekDays.reduce((acc, d) => acc + d.tasks.length, 0);
+            const totalWeekDone = weekDays.reduce((acc, d) => acc + d.doneCount, 0);
+            const weekLoadPercent = totalWeekTasks > 0 ? Math.round((totalWeekDone / totalWeekTasks) * 100) : 0;
+
+            document.getElementById('selected-day-title').textContent = `${activeDay.fullName}, ${activeDay.dayNum} число`;
+            document.getElementById('selected-day-load-sub').textContent = `Загрузка дня: ${activeDay.loadPct}% • ${activeDay.doneCount}/${activeDay.tasks.length} выполнено`;
+            document.getElementById('weekly-load-badge').textContent = `Неделя: ${totalWeekDone}/${totalWeekTasks} (${weekLoadPercent}%)`;
+
+            const dayTasksContainer = document.getElementById('week-day-tasks-list');
+            if (activeDay.tasks.length === 0) {
+                dayTasksContainer.innerHTML = `
+                    <div class="text-center py-3 text-xs text-ios-gray">
+                        На этот день задач пока нет. Нажмите «+ План», чтобы запланировать дело.
+                    </div>
+                `;
+            } else {
+                dayTasksContainer.innerHTML = activeDay.tasks.map(task => `
+                    <div class="bg-ios-bg/80 dark:bg-ios-darkSecondary/80 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <button type="button" onclick="toggleWeekTask(${task.id})" class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                            task.completed ? 'bg-ios-green border-ios-green text-white' : 'border-ios-gray/50'
+                        }">
+                            ${task.completed ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                        </button>
+                        <div onclick="toggleWeekTask(${task.id})" class="flex-1 min-w-0 cursor-pointer">
+                            <p class="text-xs font-bold truncate ${task.completed ? 'line-through text-ios-gray' : ''}">${task.title}</p>
+                            <p class="text-[10px] text-ios-gray mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${task.time || 'Весь день'}</p>
+                        </div>
+                        <button type="button" onclick="deleteWeekTask(${task.id})" class="text-ios-gray/60 hover:text-ios-red p-1">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleWeekTask(id) {
+            const task = appState.weeklyTasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveState();
+                renderWeeklyPlanner();
+            }
+        }
+
+        function deleteWeekTask(id) {
+            appState.weeklyTasks = appState.weeklyTasks.filter(t => t.id !== id);
+            saveState();
+            renderWeeklyPlanner();
+            showToast('Задача из плана недели удалена');
         }
 
         function toggleHabit(id) {
@@ -1449,6 +1714,180 @@
         }
 
         // ==========================================
+        // 7B. РАЗДЕЛ "ВСТРЕЧИ" И КОММЕНТАРИИ
+        // ==========================================
+        function setMeetingFilter(filter) {
+            meetingFilter = filter;
+            ['all', 'upcoming', 'done'].forEach(key => {
+                const btn = document.getElementById(`mfilter-${key}`);
+                if (btn) {
+                    btn.className = key === filter
+                        ? 'flex-1 py-1.5 rounded-xl font-bold bg-white dark:bg-ios-darkCard shadow-sm'
+                        : 'flex-1 py-1.5 rounded-xl font-semibold text-ios-gray';
+                }
+            });
+            renderMeetings();
+        }
+
+        function renderMeetings() {
+            const listEl = document.getElementById('meetings-list');
+            const countEl = document.getElementById('meetings-count-label');
+            const nextEl = document.getElementById('meetings-next-label');
+
+            const upcoming = appState.meetings.filter(m => m.status !== 'done');
+            countEl.textContent = `${appState.meetings.length} ${appState.meetings.length === 1 ? 'встреча' : appState.meetings.length >= 2 && appState.meetings.length <= 4 ? 'встречи' : 'встреч'}`;
+            nextEl.textContent = upcoming.length > 0
+                ? `Ближайшая: ${upcoming[0].title} (${upcoming[0].date} в ${upcoming[0].time})`
+                : 'Все запланированные встречи проведены';
+
+            const filtered = appState.meetings.filter(m => {
+                if (meetingFilter === 'upcoming') return m.status !== 'done';
+                if (meetingFilter === 'done') return m.status === 'done';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-6 text-center text-ios-gray text-sm ios-card">
+                        Встреч в этом разделе пока нет. Нажмите «+ Встреча».
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(m => {
+                const isDone = m.status === 'done';
+                const comments = Array.isArray(m.comments) ? m.comments : [];
+
+                return `
+                <div class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 space-y-3">
+                    <div class="flex items-start justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${isDone ? 'bg-ios-green/15 text-ios-green' : 'bg-ios-purple/15 text-ios-purple'}">
+                                    ${isDone ? 'Проведена' : 'Запланирована'}
+                                </span>
+                                <span class="text-xs font-bold text-ios-blue">${m.date} • ${m.time}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-ios-bg dark:bg-ios-darkSecondary text-ios-gray">${m.format || 'Встреча'}</span>
+                            </div>
+                            <h4 class="text-base font-extrabold mt-1.5 leading-snug ${isDone ? 'line-through text-ios-gray' : ''}">${m.title}</h4>
+                            <p class="text-xs text-ios-gray mt-1">
+                                <i class="fa-regular fa-user mr-1"></i>${m.participant || 'Без участника'}
+                                ${m.location ? ` • <i class="fa-solid fa-location-dot mr-1"></i>${m.location}` : ''}
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button type="button" onclick="exportMeetingICS(${m.id})" title="В Календарь iPhone" class="ios-btn w-8 h-8 rounded-xl bg-ios-red/10 text-ios-red flex items-center justify-center text-xs">
+                                <i class="fa-regular fa-calendar-plus"></i>
+                            </button>
+                            <button type="button" onclick="toggleMeetingStatus(${m.id})" title="Статус встречи" class="ios-btn w-8 h-8 rounded-xl ${isDone ? 'bg-ios-green/15 text-ios-green' : 'bg-ios-bg dark:bg-ios-darkSecondary text-ios-gray'} flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                            <button type="button" onclick="deleteMeeting(${m.id})" title="Удалить встречу" class="ios-btn w-8 h-8 rounded-xl text-ios-gray/60 hover:text-ios-red flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Комментарии и заметки к встрече -->
+                    <div class="bg-ios-bg/80 dark:bg-ios-darkSecondary/80 rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-ios-gray">
+                                Комментарии и итоги (${comments.length})
+                            </span>
+                        </div>
+
+                        ${comments.length > 0 ? comments.map(c => `
+                            <div class="bg-white dark:bg-ios-darkCard rounded-xl p-2.5 flex items-start justify-between gap-2 border border-ios-separator/40 dark:border-ios-darkSeparator/40">
+                                <div class="min-w-0">
+                                    <p class="text-xs leading-relaxed break-words">${c.text}</p>
+                                    <span class="text-[10px] text-ios-gray">${c.createdAt}</span>
+                                </div>
+                                <button type="button" onclick="deleteMeetingComment(${m.id}, ${c.id})" class="text-ios-gray/50 hover:text-ios-red p-0.5 text-xs flex-shrink-0">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        `).join('') : `<p class="text-[11px] text-ios-gray">Пока нет комментариев. Добавьте заметку или итог ниже.</p>`}
+
+                        <div class="flex items-center gap-2 pt-1">
+                            <input type="text" id="comment-input-${m.id}" placeholder="Написать комментарий или итог..." onkeydown="if(event.key==='Enter'){addMeetingComment(${m.id});}" class="flex-1 bg-white dark:bg-ios-darkCard rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-ios-purple border border-ios-separator/50 dark:border-ios-darkSeparator">
+                            <button type="button" onclick="addMeetingComment(${m.id})" class="ios-btn px-3 py-2 rounded-xl bg-ios-purple text-white text-xs font-bold flex-shrink-0">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function addMeetingComment(meetingId) {
+            const input = document.getElementById(`comment-input-${meetingId}`);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return showToast('Введите текст комментария');
+
+            const meeting = appState.meetings.find(m => m.id === meetingId);
+            if (!meeting) return;
+            if (!Array.isArray(meeting.comments)) meeting.comments = [];
+
+            const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            meeting.comments.push({
+                id: Date.now(),
+                text,
+                createdAt: `Сегодня, ${nowTime}`
+            });
+
+            saveState();
+            renderMeetings();
+            showToast('Комментарий добавлен');
+        }
+
+        function deleteMeetingComment(meetingId, commentId) {
+            const meeting = appState.meetings.find(m => m.id === meetingId);
+            if (!meeting || !Array.isArray(meeting.comments)) return;
+            meeting.comments = meeting.comments.filter(c => c.id !== commentId);
+            saveState();
+            renderMeetings();
+            showToast('Комментарий удалён');
+        }
+
+        function toggleMeetingStatus(meetingId) {
+            const meeting = appState.meetings.find(m => m.id === meetingId);
+            if (!meeting) return;
+            meeting.status = meeting.status === 'done' ? 'upcoming' : 'done';
+            saveState();
+            renderMeetings();
+            showToast(meeting.status === 'done' ? 'Встреча отмечена проведённой' : 'Встреча снова в планах');
+        }
+
+        function deleteMeeting(meetingId) {
+            appState.meetings = appState.meetings.filter(m => m.id !== meetingId);
+            saveState();
+            renderMeetings();
+            showToast('Встреча удалена');
+        }
+
+        function exportMeetingICS(meetingId) {
+            const m = appState.meetings.find(item => item.id === meetingId);
+            if (!m) return;
+            const noteText = (m.comments && m.comments.length > 0)
+                ? m.comments.map(c => c.text).join(' | ')
+                : (m.participant || '');
+            const syntheticReminder = {
+                id: m.id,
+                title: `Встреча: ${m.title} (${noteText})`.slice(0, 140),
+                date: m.date,
+                time: m.time,
+                repeat: 'once',
+                icon: '🤝'
+            };
+            const ics = buildICSContent([syntheticReminder]);
+            downloadICSFile(ics, `meeting_${m.id}.ics`);
+            showToast('Открываем Календарь iPhone...');
+        }
+
+        // ==========================================
         // 8. ГРАФИКИ И АНАЛИТИКА (CHART.JS)
         // ==========================================
         function renderCharts() {
@@ -1605,6 +2044,7 @@
         // ==========================================
         function handleFloatingAdd() {
             if (currentTab === 'today') openModal('task');
+            else if (currentTab === 'meetings') openModal('meeting');
             else if (currentTab === 'reminders') openModal('reminder');
             else if (currentTab === 'finance') openModal('finance', 'expense');
             else if (currentTab === 'goals') openModal('goal');
@@ -1616,7 +2056,7 @@
             const bodyEl = document.getElementById('modal-body');
 
             if (type === 'task') {
-                titleEl.textContent = 'Новая задача';
+                titleEl.textContent = 'Новая задача на сегодня';
                 bodyEl.innerHTML = `
                     <div>
                         <label class="text-xs font-semibold text-ios-gray block mb-1">Что нужно сделать?</label>
@@ -1637,6 +2077,66 @@
                         </div>
                     </div>
                     <button onclick="submitTask()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md">Добавить задачу</button>
+                `;
+            } else if (type === 'weekTask') {
+                titleEl.textContent = 'Задача в план недели';
+                bodyEl.innerHTML = `
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Что планируете сделать?</label>
+                        <input type="text" id="inp-wtask-title" placeholder="Например: Созвон или тренировка" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">День недели (дата)</label>
+                            <input type="date" id="inp-wtask-date" value="${selectedWeekDate}" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Время</label>
+                            <input type="time" id="inp-wtask-time" value="15:00" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+                    </div>
+                    <button onclick="submitWeekTask()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md">Сохранить в план недели</button>
+                `;
+            } else if (type === 'meeting') {
+                titleEl.textContent = 'Новая встреча';
+                bodyEl.innerHTML = `
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Тема / название встречи</label>
+                        <input type="text" id="inp-meet-title" placeholder="Например: Обсуждение бюджета проекта" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ios-purple">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Дата</label>
+                            <input type="date" id="inp-meet-date" value="${getTodayStr(0)}" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Время</label>
+                            <input type="time" id="inp-meet-time" value="${getNextHourTime()}" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Участники / с кем</label>
+                            <input type="text" id="inp-meet-who" placeholder="Имя или команда" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Формат</label>
+                            <select id="inp-meet-format" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                                <option value="Онлайн">💻 Онлайн</option>
+                                <option value="Лично">🤝 Лично</option>
+                                <option value="Звонок">📞 Звонок</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Место или ссылка</label>
+                        <input type="text" id="inp-meet-loc" placeholder="Офис, кафе или ссылка на звонок" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Первый комментарий / заметка (необязательно)</label>
+                        <input type="text" id="inp-meet-comment" placeholder="Вопросы для обсуждения..." class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <button onclick="submitMeeting()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-purple text-white font-bold text-sm shadow-md">Добавить встречу</button>
                 `;
             } else if (type === 'reminder') {
                 titleEl.textContent = 'Новое напоминание';
@@ -1815,6 +2315,54 @@
             showToast('Задача добавлена');
         }
 
+        function submitWeekTask() {
+            const title = document.getElementById('inp-wtask-title').value.trim();
+            if (!title) return showToast('Введите текст задачи');
+            const date = document.getElementById('inp-wtask-date').value || selectedWeekDate;
+            const time = document.getElementById('inp-wtask-time').value || '12:00';
+
+            appState.weeklyTasks.push({ id: Date.now(), date, title, time, completed: false });
+            selectedWeekDate = date;
+            saveState();
+            renderWeeklyPlanner();
+            closeAllModals();
+            showToast('Добавлено в план недели');
+        }
+
+        function submitMeeting() {
+            const title = document.getElementById('inp-meet-title').value.trim();
+            if (!title) return showToast('Введите название встречи');
+            const date = document.getElementById('inp-meet-date').value || getTodayStr(0);
+            const time = document.getElementById('inp-meet-time').value || getNextHourTime();
+            const participant = document.getElementById('inp-meet-who').value.trim();
+            const format = document.getElementById('inp-meet-format').value;
+            const location = document.getElementById('inp-meet-loc').value.trim();
+            const firstComment = document.getElementById('inp-meet-comment').value.trim();
+
+            const comments = [];
+            if (firstComment) {
+                const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                comments.push({ id: Date.now() + 1, text: firstComment, createdAt: `Сегодня, ${nowTime}` });
+            }
+
+            appState.meetings.unshift({
+                id: Date.now(),
+                title,
+                date,
+                time,
+                participant,
+                format,
+                location,
+                status: 'upcoming',
+                comments
+            });
+
+            saveState();
+            renderMeetings();
+            closeAllModals();
+            showToast('Встреча сохранена');
+        }
+
         function submitReminder() {
             const title = document.getElementById('inp-rem-title').value.trim();
             if (!title) return showToast('Введите текст напоминания');
@@ -1914,10 +2462,12 @@
 
         function clearAllData() {
             appState.tasks = [];
+            appState.weeklyTasks = [];
             appState.habits = [];
             appState.reminders = [];
             appState.transactions = [];
             appState.goals = [];
+            appState.meetings = [];
             appState.weeklyProductivity = [0, 0, 0, 0, 0, 0, 0];
             saveState();
             renderAll();
@@ -1927,6 +2477,7 @@
 
         function renderAll() {
             renderToday();
+            renderMeetings();
             renderReminders();
             renderFinance();
             renderGoals();
