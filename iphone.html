@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Мой Планер">
+    <title>Мой Планер — Умный помощник для iPhone</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js для автоматического построения графиков -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome для иконок в стиле iOS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        ios: {
+                            bg: '#F2F2F7',
+                            darkBg: '#000000',
+                            card: '#FFFFFF',
+                            darkCard: '#1C1C1E',
+                            darkSecondary: '#2C2C2E',
+                            blue: '#007AFF',
+                            indigo: '#5856D6',
+                            green: '#34C759',
+                            red: '#FF3B30',
+                            orange: '#FF9500',
+                            purple: '#AF52DE',
+                            teal: '#5AC8FA',
+                            pink: '#FF2D55',
+                            gray: '#8E8E93',
+                            separator: '#E5E5EA',
+                            darkSeparator: '#38383A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Премиальные настройки UX для iPhone */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+            overscroll-behavior-y: none;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: calc(92px + env(safe-area-inset-bottom));
+        }
+
+        /* Тактильный отклик кнопок как в iOS */
+        .ios-btn {
+            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.16s ease, box-shadow 0.2s ease;
+        }
+        .ios-btn:active {
+            transform: scale(0.95);
+            opacity: 0.82;
+        }
+
+        /* Полупрозрачное размытие iOS (Glassmorphism) */
+        .ios-blur {
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+        }
+
+        .ios-card {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+        .dark .ios-card {
+            box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Плавная анимация переключения экранов */
+        .tab-view {
+            animation: slideUpFade 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Анимация Dynamic Island уведомления */
+        .dynamic-island {
+            transition: all 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+            transform: translate(-50%, -140%) scale(0.85);
+            opacity: 0;
+        }
+        .dynamic-island.active {
+            transform: translate(-50%, 0) scale(1);
+            opacity: 1;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Модальная шторка (iOS Bottom Sheet) */
+        .bottom-sheet {
+            transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .bottom-sheet.hidden-sheet {
+            transform: translateY(105%);
+        }
+    </style>
+</head>
+<body class="bg-ios-bg dark:bg-ios-darkBg text-black dark:text-white transition-colors duration-300 select-none">
+
+    <!-- ========================================== -->
+    <!-- DYNAMIC ISLAND УВЕДОМЛЕНИЕ (ВНУТРИ iPHONE) -->
+    <!-- ========================================== -->
+    <div id="dynamic-island-banner" onclick="dismissIslandBanner()" class="dynamic-island fixed top-3 left-1/2 z-50 w-[92%] max-w-md bg-black/95 dark:bg-ios-darkSecondary/95 text-white rounded-[28px] p-3.5 shadow-2xl border border-white/15 flex items-center gap-3.5 cursor-pointer ios-blur">
+        <div id="island-icon-box" class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-ios-blue to-ios-indigo flex items-center justify-center text-xl flex-shrink-0 shadow-inner">
+            🔔
+        </div>
+        <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+                <span id="island-tag" class="text-[10px] font-bold uppercase tracking-wider text-ios-teal">Напоминание</span>
+                <span class="text-[10px] text-gray-400">сейчас</span>
+            </div>
+            <p id="island-title" class="text-sm font-bold truncate mt-0.5">Пора проверить задачи</p>
+            <p id="island-sub" class="text-xs text-gray-300 truncate">Нажмите, чтобы скрыть</p>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (iOS LARGE HEADER)          -->
+    <!-- ========================================== -->
+    <header class="sticky top-0 z-30 ios-blur bg-ios-bg/80 dark:bg-ios-darkBg/80 border-b border-ios-separator/50 dark:border-ios-darkSeparator/50 px-4 pt-3 pb-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div>
+                <p id="header-date" class="text-[11px] font-bold uppercase tracking-wider text-ios-blue"></p>
+                <h1 id="header-title" class="text-[26px] font-extrabold tracking-tight leading-tight">Сегодня</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Быстрый статус уведомлений -->
+                <button onclick="switchTab('reminders')" aria-label="Уведомления" class="ios-btn relative w-9 h-9 rounded-full bg-white dark:bg-ios-darkCard ios-card flex items-center justify-center text-ios-blue border border-ios-separator/40 dark:border-ios-darkSeparator">
+                    <i class="fa-solid fa-bell text-sm"></i>
+                    <span id="header-rem-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-ios-red"></span>
+                </button>
+                <!-- Переключатель темы -->
+                <button onclick="toggleTheme()" aria-label="Сменить тему" class="ios-btn w-9 h-9 rounded-full bg-white dark:bg-ios-darkCard ios-card flex items-center justify-center text-ios-indigo dark:text-ios-orange border border-ios-separator/40 dark:border-ios-darkSeparator">
+                    <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+                </button>
+                <!-- Настройки и резервное копирование -->
+                <button onclick="openSettingsModal()" aria-label="Настройки" class="ios-btn w-9 h-9 rounded-full bg-white dark:bg-ios-darkCard ios-card flex items-center justify-center text-ios-gray border border-ios-separator/40 dark:border-ios-darkSeparator">
+                    <i class="fa-solid fa-gear text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР ЭКРАНОВ                 -->
+    <!-- ========================================== -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+        <!-- ========================================== -->
+        <!-- ЭКРАН 1: СЕГОДНЯ (ДАШБОРД И ЗАДАЧИ)        -->
+        <!-- ========================================== -->
+        <section id="tab-today" class="tab-view space-y-5">
+            
+            <!-- Премиальный главный виджет дня -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-ios-blue via-blue-600 to-ios-indigo text-white rounded-[26px] p-5 shadow-lg shadow-ios-blue/20">
+                <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+                <div class="flex items-center justify-between relative z-10">
+                    <div class="space-y-1">
+                        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-full backdrop-blur-md">
+                            <i class="fa-solid fa-sparkles text-yellow-300"></i> Сводка дня
+                        </span>
+                        <div class="flex items-baseline gap-2 pt-1">
+                            <h2 id="daily-progress-percent" class="text-4xl font-extrabold tracking-tight">0%</h2>
+                            <span id="daily-progress-text" class="text-xs text-blue-100 font-medium">0 из 0 дел</span>
+                        </div>
+                        <p id="daily-smart-tip" class="text-xs text-blue-100/95 pt-1 leading-snug max-w-[220px]">
+                            Рассчитываем вашу нагрузку...
+                        </p>
+                    </div>
+
+                    <!-- Круговой SVG индикатор -->
+                    <div class="relative w-20 h-20 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-20 h-20 transform -rotate-90">
+                            <circle cx="40" cy="40" r="32" stroke="rgba(255,255,255,0.2)" stroke-width="6" fill="transparent" />
+                            <circle id="daily-progress-ring" cx="40" cy="40" r="32" stroke="#FFFFFF" stroke-width="6" fill="transparent" stroke-dasharray="201" stroke-dashoffset="201" stroke-linecap="round" class="transition-all duration-700 ease-out" />
+                        </svg>
+                        <div class="text-center">
+                            <i class="fa-solid fa-bolt text-yellow-300 text-base"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Мини-виджеты внутри карточки: лимит на сегодня и ближайшее напоминание -->
+                <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-white/15 relative z-10">
+                    <div onclick="switchTab('finance')" class="ios-btn bg-white/12 hover:bg-white/20 rounded-2xl p-2.5 cursor-pointer backdrop-blur-sm">
+                        <p class="text-[10px] text-blue-100 uppercase font-semibold">Лимит на сегодня</p>
+                        <p id="today-widget-limit" class="text-sm font-bold mt-0.5">0 ₽</p>
+                    </div>
+                    <div onclick="switchTab('reminders')" class="ios-btn bg-white/12 hover:bg-white/20 rounded-2xl p-2.5 cursor-pointer backdrop-blur-sm">
+                        <p class="text-[10px] text-blue-100 uppercase font-semibold">Ближайший сигнал</p>
+                        <p id="today-widget-reminder" class="text-sm font-bold mt-0.5 truncate">Нет активных</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Трекер привычек со стриками -->
+            <div>
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <h3 class="text-xs font-bold text-ios-gray uppercase tracking-wider">Ежедневные привычки</h3>
+                    <button onclick="openModal('habit')" class="text-xs font-bold text-ios-blue ios-btn">+ Добавить</button>
+                </div>
+                <div id="habits-list" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+
+            <!-- Список задач дня -->
+            <div>
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <h3 class="text-xs font-bold text-ios-gray uppercase tracking-wider">План на день</h3>
+                    <div class="flex gap-1 bg-ios-separator/70 dark:bg-ios-darkSecondary p-0.5 rounded-xl text-xs">
+                        <button onclick="setTaskFilter('all')" id="filter-all" class="px-3 py-1 rounded-lg font-semibold bg-white dark:bg-ios-darkCard shadow-sm">Все</button>
+                        <button onclick="setTaskFilter('active')" id="filter-active" class="px-3 py-1 rounded-lg font-semibold text-ios-gray">Активные</button>
+                    </div>
+                </div>
+                <div id="tasks-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ЭКРАН 2: УМНЫЕ НАПОМИНАНИЯ ДЛЯ iPHONE      -->
+        <!-- ========================================== -->
+        <section id="tab-reminders" class="tab-view hidden space-y-5">
+            
+            <!-- Панель статуса уведомлений iPhone -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-ios-orange to-ios-pink text-white flex items-center justify-center text-lg shadow-sm">
+                            <i class="fa-solid fa-bell"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold">Уведомления iPhone</h2>
+                            <p id="notif-status-text" class="text-xs text-ios-gray">Проверка разрешения...</p>
+                        </div>
+                    </div>
+                    <button onclick="requestIosNotificationPermission()" id="btn-enable-push" class="ios-btn px-3.5 py-2 rounded-xl bg-ios-blue text-white text-xs font-bold shadow-sm">
+                        Включить
+                    </button>
+                </div>
+
+                <!-- 3 бесплатных способа доставки сообщений на iPhone -->
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-ios-separator/50 dark:border-ios-darkSeparator/50">
+                    <button onclick="exportAllRemindersICS()" class="ios-btn bg-ios-bg dark:bg-ios-darkSecondary rounded-2xl p-2.5 text-center">
+                        <i class="fa-regular fa-calendar-plus text-ios-red text-base block mb-1"></i>
+                        <span class="text-[11px] font-bold block leading-tight">В Календарь iOS</span>
+                        <span class="text-[9px] text-ios-gray">100% Push (.ics)</span>
+                    </button>
+                    <button onclick="openAutomationGuideModal()" class="ios-btn bg-ios-bg dark:bg-ios-darkSecondary rounded-2xl p-2.5 text-center">
+                        <i class="fa-brands fa-telegram text-ios-teal text-base block mb-1"></i>
+                        <span class="text-[11px] font-bold block leading-tight">Бот / Команды</span>
+                        <span class="text-[9px] text-ios-gray">Авто-сообщения</span>
+                    </button>
+                    <button onclick="testNotificationAlert()" class="ios-btn bg-ios-bg dark:bg-ios-darkSecondary rounded-2xl p-2.5 text-center">
+                        <i class="fa-solid fa-volume-high text-ios-green text-base block mb-1"></i>
+                        <span class="text-[11px] font-bold block leading-tight">Тест сигнала</span>
+                        <span class="text-[9px] text-ios-gray">Звук + баннер</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Умные авто-триггеры планера -->
+            <div class="bg-gradient-to-r from-ios-purple/10 via-ios-blue/10 to-ios-teal/10 dark:from-ios-purple/20 dark:to-ios-blue/20 rounded-2xl p-3.5 border border-ios-blue/20 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">🤖</span>
+                    <div>
+                        <p class="text-xs font-bold">Умный авто-контроль</p>
+                        <p class="text-[11px] text-ios-gray">Напомнит о превышении бюджета и вечерних делах</p>
+                    </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                    <input type="checkbox" id="smart-auto-remind-toggle" onchange="toggleSmartReminders()" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-ios-green"></div>
+                </label>
+            </div>
+
+            <!-- Список запланированных напоминаний -->
+            <div>
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <h3 class="text-xs font-bold text-ios-gray uppercase tracking-wider">Мои напоминания</h3>
+                    <button onclick="openModal('reminder')" class="text-xs font-bold text-ios-blue ios-btn">+ Создать</button>
+                </div>
+                <div id="reminders-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ЭКРАН 3: ФИНАНСЫ (УМНЫЙ БЮДЖЕТ)            -->
+        <!-- ========================================== -->
+        <section id="tab-finance" class="tab-view hidden space-y-5">
+            
+            <!-- Карточка баланса -->
+            <div class="relative overflow-hidden bg-gradient-to-br from-emerald-500 via-ios-green to-teal-600 text-white rounded-[26px] p-5 shadow-lg shadow-ios-green/20">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <p class="text-emerald-100 text-xs font-semibold uppercase tracking-wider">Чистый остаток</p>
+                        <h2 id="fin-balance" class="text-3xl font-extrabold mt-0.5 tracking-tight">0 ₽</h2>
+                    </div>
+                    <span id="fin-savings-badge" class="bg-white/20 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full">
+                        Копилка: 0%
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-white/20">
+                    <div class="bg-white/12 rounded-2xl p-2.5 backdrop-blur-sm">
+                        <div class="flex items-center gap-1.5 text-emerald-100 text-xs font-medium">
+                            <i class="fa-solid fa-arrow-trend-up text-white"></i> Доходы
+                        </div>
+                        <p id="fin-income" class="text-base font-bold mt-1">0 ₽</p>
+                    </div>
+                    <div class="bg-white/12 rounded-2xl p-2.5 backdrop-blur-sm">
+                        <div class="flex items-center gap-1.5 text-emerald-100 text-xs font-medium">
+                            <i class="fa-solid fa-arrow-trend-down text-red-200"></i> Расходы
+                        </div>
+                        <p id="fin-expense" class="text-base font-bold mt-1">0 ₽</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Автоматический расчет безопасного дневного лимита -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-ios-orange/15 text-ios-orange flex items-center justify-center">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold">Дневной лимит трат</h3>
+                            <p class="text-[11px] text-ios-gray" id="days-left-label">Авто-расчет до конца месяца</p>
+                        </div>
+                    </div>
+                    <span id="daily-safe-limit" class="text-lg font-extrabold text-ios-green">0 ₽</span>
+                </div>
+                
+                <div class="mt-3">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <span class="text-ios-gray">Израсходовано бюджета</span>
+                        <span id="budget-used-percent" class="font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-ios-bg dark:bg-ios-darkSecondary rounded-full overflow-hidden">
+                        <div id="budget-progress-bar" class="h-full bg-ios-blue rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Быстрые кнопки операций -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="openModal('finance', 'income')" class="ios-btn bg-white dark:bg-ios-darkCard border border-ios-separator/40 dark:border-ios-darkSeparator rounded-2xl p-3.5 flex items-center justify-center gap-2 font-bold text-sm text-ios-green ios-card">
+                    <i class="fa-solid fa-plus-circle"></i> Доход
+                </button>
+                <button onclick="openModal('finance', 'expense')" class="ios-btn bg-white dark:bg-ios-darkCard border border-ios-separator/40 dark:border-ios-darkSeparator rounded-2xl p-3.5 flex items-center justify-center gap-2 font-bold text-sm text-ios-red ios-card">
+                    <i class="fa-solid fa-minus-circle"></i> Расход
+                </button>
+            </div>
+
+            <!-- История операций -->
+            <div>
+                <h3 class="text-xs font-bold text-ios-gray uppercase tracking-wider mb-2.5 px-1">История операций</h3>
+                <div id="transactions-list" class="bg-white dark:bg-ios-darkCard rounded-[22px] divide-y divide-ios-separator/50 dark:divide-ios-darkSeparator/50 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 overflow-hidden"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ЭКРАН 4: ГРАФИКИ И АНАЛИТИКА               -->
+        <!-- ========================================== -->
+        <section id="tab-analytics" class="tab-view hidden space-y-5">
+            
+            <!-- Сводка метрик -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-3.5 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                    <p class="text-[11px] font-medium text-ios-gray">Средний расход / день</p>
+                    <p id="stat-avg-daily" class="text-lg font-extrabold mt-1">0 ₽</p>
+                    <span class="text-[10px] text-ios-blue font-semibold">Текущий темп</span>
+                </div>
+                <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-3.5 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                    <p class="text-[11px] font-medium text-ios-gray">Топ категория трат</p>
+                    <p id="stat-top-category" class="text-lg font-extrabold mt-1 truncate">—</p>
+                    <span id="stat-top-category-sum" class="text-[10px] text-ios-red font-semibold">0 ₽</span>
+                </div>
+                <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-3.5 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                    <p class="text-[11px] font-medium text-ios-gray">Индекс дисциплины</p>
+                    <p id="stat-productivity" class="text-lg font-extrabold mt-1 text-ios-green">0%</p>
+                    <span class="text-[10px] text-ios-gray">Задачи + привычки</span>
+                </div>
+                <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-3.5 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                    <p class="text-[11px] font-medium text-ios-gray">Капитал через 12 мес.</p>
+                    <p id="stat-year-forecast" class="text-lg font-extrabold mt-1 text-ios-purple">0 ₽</p>
+                    <span class="text-[10px] text-ios-gray">Авто-прогноз</span>
+                </div>
+            </div>
+
+            <!-- График 1: Расходы по категориям -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                <h3 class="text-base font-bold">Структура расходов</h3>
+                <p class="text-xs text-ios-gray mb-3">Автоматическая разбивка по категориям</p>
+                <div class="relative h-56 w-full flex items-center justify-center">
+                    <canvas id="expenseDoughnutChart"></canvas>
+                </div>
+            </div>
+
+            <!-- График 2: Доходы vs Расходы -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                <h3 class="text-base font-bold">Денежный поток</h3>
+                <p class="text-xs text-ios-gray mb-3">Сравнение поступлений и списаний</p>
+                <div class="relative h-48 w-full">
+                    <canvas id="incomeExpenseBarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- График 3: Недельная продуктивность -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                <h3 class="text-base font-bold">Продуктивность за 7 дней</h3>
+                <p class="text-xs text-ios-gray mb-3">Динамика выполнения плана (%)</p>
+                <div class="relative h-48 w-full">
+                    <canvas id="productivityLineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- График 4: Прогноз роста капитала на 12 месяцев -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                <h3 class="text-base font-bold">Прогноз накоплений на год</h3>
+                <p class="text-xs text-ios-gray mb-3">Расчет роста свободного остатка по месяцам</p>
+                <div class="relative h-48 w-full">
+                    <canvas id="capitalForecastChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- ЭКРАН 5: ЦЕЛИ И КАЛЬКУЛЯТОР НАКОПЛЕНИЙ     -->
+        <!-- ========================================== -->
+        <section id="tab-goals" class="tab-view hidden space-y-5">
+            
+            <!-- Калькулятор цели -->
+            <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50">
+                <div class="flex items-center gap-2.5 mb-3">
+                    <div class="w-9 h-9 rounded-xl bg-ios-purple/15 text-ios-purple flex items-center justify-center">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold">Калькулятор накоплений</h3>
+                        <p class="text-[11px] text-ios-gray">Мгновенный расчет взносов</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                        <label class="text-[11px] font-semibold text-ios-gray block mb-1">Сумма цели (₽)</label>
+                        <input type="number" id="calc-amount" value="150000" oninput="calculateQuickGoal()" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-ios-gray block mb-1">Срок (месяцев)</label>
+                        <input type="number" id="calc-months" value="6" min="1" max="120" oninput="calculateQuickGoal()" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                </div>
+
+                <div class="bg-ios-bg dark:bg-ios-darkSecondary rounded-2xl p-3 grid grid-cols-3 gap-2 text-center">
+                    <div>
+                        <p class="text-[10px] text-ios-gray font-medium">В день</p>
+                        <p id="calc-res-day" class="text-xs font-extrabold text-ios-blue mt-0.5">833 ₽</p>
+                    </div>
+                    <div class="border-x border-ios-separator dark:border-ios-darkSeparator">
+                        <p class="text-[10px] text-ios-gray font-medium">В неделю</p>
+                        <p id="calc-res-week" class="text-xs font-extrabold text-ios-purple mt-0.5">5 774 ₽</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-ios-gray font-medium">В месяц</p>
+                        <p id="calc-res-month" class="text-xs font-extrabold text-ios-green mt-0.5">25 000 ₽</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Мои копилки -->
+            <div>
+                <div class="flex items-center justify-between mb-2.5 px-1">
+                    <h3 class="text-xs font-bold text-ios-gray uppercase tracking-wider">Активные цели</h3>
+                    <button onclick="openModal('goal')" class="text-xs font-bold text-ios-blue ios-btn">+ Новая цель</button>
+                </div>
+                <div id="goals-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Плавающая кнопка быстрого создания (+) -->
+    <button onclick="handleFloatingAdd()" aria-label="Создать запись" class="ios-btn fixed right-5 z-30 w-14 h-14 rounded-full bg-gradient-to-tr from-ios-blue to-ios-indigo text-white shadow-xl shadow-ios-blue/35 flex items-center justify-center text-2xl" style="bottom: calc(86px + env(safe-area-inset-bottom));">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- ========================================== -->
+    <!-- НИЖНЯЯ НАВИГАЦИЯ iOS (5 ВКЛАДОК)           -->
+    <!-- ========================================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 ios-blur bg-white/88 dark:bg-ios-darkCard/88 border-t border-ios-separator/60 dark:border-ios-darkSeparator/60" style="padding-bottom: env(safe-area-inset-bottom);">
+        <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
+            <button onclick="switchTab('today')" id="nav-today" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-blue">
+                <i class="fa-solid fa-calendar-check text-[17px]"></i>
+                <span class="text-[10px] font-bold">Сегодня</span>
+            </button>
+            <button onclick="switchTab('reminders')" id="nav-reminders" class="nav-item relative flex flex-col items-center justify-center gap-1 text-ios-gray">
+                <i class="fa-solid fa-bell text-[17px]"></i>
+                <span class="text-[10px] font-semibold">Сигналы</span>
+            </button>
+            <button onclick="switchTab('finance')" id="nav-finance" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray">
+                <i class="fa-solid fa-wallet text-[17px]"></i>
+                <span class="text-[10px] font-semibold">Финансы</span>
+            </button>
+            <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray">
+                <i class="fa-solid fa-chart-pie text-[17px]"></i>
+                <span class="text-[10px] font-semibold">Графики</span>
+            </button>
+            <button onclick="switchTab('goals')" id="nav-goals" class="nav-item flex flex-col items-center justify-center gap-1 text-ios-gray">
+                <i class="fa-solid fa-bullseye text-[17px]"></i>
+                <span class="text-[10px] font-semibold">Цели</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- МОДАЛЬНЫЕ ШТОРКИ (iOS BOTTOM SHEET)        -->
+    <!-- ========================================== -->
+    <div id="modal-backdrop" onclick="closeAllModals()" class="fixed inset-0 bg-black/45 z-50 hidden transition-opacity backdrop-blur-[2px]"></div>
+
+    <div id="action-sheet" class="bottom-sheet hidden-sheet fixed bottom-0 left-0 right-0 z-50 max-w-lg mx-auto bg-white dark:bg-ios-darkCard rounded-t-[30px] p-5 shadow-2xl max-h-[88vh] overflow-y-auto" style="padding-bottom: calc(24px + env(safe-area-inset-bottom));">
+        <div class="w-10 h-1.5 bg-ios-separator dark:bg-ios-darkSecondary rounded-full mx-auto mb-4"></div>
+        <div class="flex items-center justify-between mb-4">
+            <h3 id="modal-title" class="text-lg font-extrabold">Новая запись</h3>
+            <button onclick="closeAllModals()" class="w-8 h-8 rounded-full bg-ios-bg dark:bg-ios-darkSecondary text-ios-gray flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div id="modal-body" class="space-y-4"></div>
+    </div>
+
+    <!-- Компактный iOS Toast -->
+    <div id="ios-toast" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-50 bg-black/85 dark:bg-white/95 text-white dark:text-black px-4 py-2 rounded-full text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-ios-green"></i>
+        <span id="toast-message">Готово</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. ХРАНИЛИЩЕ ДАННЫХ И НАЧАЛЬНОЕ СОСТОЯНИЕ
+        // ==========================================
+        const STORAGE_KEY = 'iphone_smart_planner_pro_v2';
+
+        function getTodayStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getNextHourTime() {
+            const d = new Date();
+            d.setHours(d.getHours() + 1, 0, 0, 0);
+            return d.toTimeString().slice(0, 5);
+        }
+
+        const defaultData = {
+            theme: 'light',
+            smartAutoRemind: true,
+            telegramChatId: '',
+            tasks: [
+                { id: 1, title: 'Утренняя зарядка и стакан воды', time: '08:30', priority: 'high', completed: true },
+                { id: 2, title: 'Рабочий созвон по ключевым задачам', time: '11:30', priority: 'high', completed: true },
+                { id: 3, title: 'Проверить дневной лимит расходов', time: '17:00', priority: 'medium', completed: false },
+                { id: 4, title: 'Вечерняя прогулка и чтение 30 мин', time: '20:00', priority: 'low', completed: false }
+            ],
+            habits: [
+                { id: 101, name: 'Вода 2л', icon: '💧', streak: 6, doneToday: true },
+                { id: 102, name: 'Чтение', icon: '📚', streak: 14, doneToday: false },
+                { id: 103, name: 'Спорт', icon: '🏃‍♂️', streak: 4, doneToday: true },
+                { id: 104, name: 'Без сахара', icon: '🍏', streak: 8, doneToday: false }
+            ],
+            reminders: [
+                {
+                    id: 501,
+                    title: 'Вечерний отчет по расходам',
+                    date: getTodayStr(0),
+                    time: '20:30',
+                    repeat: 'daily',
+                    icon: '💰',
+                    active: true,
+                    triggeredToday: false
+                },
+                {
+                    id: 502,
+                    title: 'Выпить витамины и воду',
+                    date: getTodayStr(0),
+                    time: getNextHourTime(),
+                    repeat: 'daily',
+                    icon: '💊',
+                    active: true,
+                    triggeredToday: false
+                },
+                {
+                    id: 503,
+                    title: 'Пополнить копилку на цель',
+                    date: getTodayStr(1),
+                    time: '12:00',
+                    repeat: 'weekly',
+                    icon: '🎯',
+                    active: true,
+                    triggeredToday: false
+                }
+            ],
+            transactions: [
+                { id: 201, type: 'income', category: 'Зарплата', amount: 150000, note: 'Основной доход', date: getTodayStr(-6) },
+                { id: 202, type: 'income', category: 'Фриланс', amount: 28000, note: 'Доп. проект', date: getTodayStr(-3) },
+                { id: 203, type: 'expense', category: 'Жильё', amount: 42000, note: 'Аренда и ЖКХ', date: getTodayStr(-5) },
+                { id: 204, type: 'expense', category: 'Еда', amount: 16400, note: 'Супермаркет и кофе', date: getTodayStr(-2) },
+                { id: 205, type: 'expense', category: 'Транспорт', amount: 4500, note: 'Такси и метро', date: getTodayStr(-1) },
+                { id: 206, type: 'expense', category: 'Развлечения', amount: 5900, note: 'Кино и ужин', date: getTodayStr(0) }
+            ],
+            goals: [
+                { id: 301, title: 'Новый iPhone / Гаджеты', target: 135000, saved: 85000, monthsLeft: 3, icon: '📱' },
+                { id: 302, title: 'Путешествие к морю', target: 260000, saved: 110000, monthsLeft: 6, icon: '✈️' },
+                { id: 303, title: 'Финансовая подушка', target: 500000, saved: 320000, monthsLeft: 9, icon: '🛡️' }
+            ],
+            weeklyProductivity: [72, 85, 68, 92, 80, 95, 50]
+        };
+
+        let appState = loadState();
+        let currentTab = 'today';
+        let taskFilter = 'all';
+        let charts = {};
+        let islandTimeout = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return { ...JSON.parse(JSON.stringify(defaultData)), ...parsed };
+                }
+            } catch (e) {
+                console.error('Ошибка чтения памяти:', e);
+            }
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Ошибка сохранения:', e);
+            }
+        }
+
+        // ==========================================
+        // 2. ИНИЦИАЛИЗАЦИЯ И ФОНОВЫЙ ТАЙМЕР СИГНАЛОВ
+        // ==========================================
+        window.onload = function() {
+            applyTheme(appState.theme);
+            updateHeaderDate();
+            updateNotificationStatusUI();
+            document.getElementById('smart-auto-remind-toggle').checked = appState.smartAutoRemind;
+            renderAll();
+            calculateQuickGoal();
+
+            // Проверка наступивших напоминаний каждые 10 секунд
+            setInterval(checkScheduledReminders, 10000);
+            setTimeout(checkScheduledReminders, 1500);
+        };
+
+        function updateHeaderDate() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('header-date').textContent = now.toLocaleDateString('ru-RU', options);
+        }
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            const titles = {
+                today: 'Сегодня',
+                reminders: 'Напоминания',
+                finance: 'Финансы',
+                analytics: 'Графики',
+                goals: 'Мои цели'
+            };
+            document.getElementById('header-title').textContent = titles[tabName];
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('text-ios-blue');
+                btn.classList.add('text-ios-gray');
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-ios-gray');
+            activeBtn.classList.add('text-ios-blue');
+
+            if (tabName === 'analytics') {
+                setTimeout(renderCharts, 60);
+            }
+        }
+
+        function toggleTheme() {
+            appState.theme = appState.theme === 'light' ? 'dark' : 'light';
+            applyTheme(appState.theme);
+            saveState();
+            if (currentTab === 'analytics') renderCharts();
+        }
+
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun text-sm';
+            } else {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-moon text-sm';
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('ios-toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        function formatMoney(num) {
+            return new Intl.NumberFormat('ru-RU').format(Math.round(num)) + ' ₽';
+        }
+
+        // ==========================================
+        // 3. ЗВУК И DYNAMIC ISLAND УВЕДОМЛЕНИЯ
+        // ==========================================
+        function playIosChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+
+                // Приятный двухтональный стеклянный звон iOS
+                [880, 1318.5].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.55);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.6);
+                });
+            } catch (e) {
+                // Игнорируем блокировку автозвука до первого касания
+            }
+        }
+
+        function triggerIslandNotification(title, subtitle, icon = '🔔', tag = 'Мой Планер') {
+            playIosChime();
+            const banner = document.getElementById('dynamic-island-banner');
+            document.getElementById('island-title').textContent = title;
+            document.getElementById('island-sub').textContent = subtitle;
+            document.getElementById('island-icon-box').textContent = icon;
+            document.getElementById('island-tag').textContent = tag;
+
+            banner.classList.add('active');
+            if (islandTimeout) clearTimeout(islandTimeout);
+            islandTimeout = setTimeout(() => {
+                banner.classList.remove('active');
+            }, 6000);
+
+            // Системное Web Push уведомление (если разрешено в iOS PWA)
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, {
+                        body: subtitle,
+                        tag: 'planner-alert-' + Date.now()
+                    });
+                } catch (e) {}
+            }
+        }
+
+        function dismissIslandBanner() {
+            document.getElementById('dynamic-island-banner').classList.remove('active');
+        }
+
+        // ==========================================
+        // 4. БЕСПЛАТНАЯ СИСТЕМА НАПОМИНАНИЙ ДЛЯ iPHONE
+        // ==========================================
+        function updateNotificationStatusUI() {
+            const statusEl = document.getElementById('notif-status-text');
+            const btnEl = document.getElementById('btn-enable-push');
+            const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+            if (!('Notification' in window)) {
+                statusEl.textContent = isStandalone 
+                    ? 'Используйте экспорт в Календарь iOS (.ics)' 
+                    : 'Добавьте на экран «Домой» в Safari для Push';
+                btnEl.textContent = 'Инструкция';
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                statusEl.textContent = 'Системные Push-уведомления активны ✓';
+                statusEl.className = 'text-xs text-ios-green font-semibold';
+                btnEl.textContent = 'Активно';
+                btnEl.className = 'ios-btn px-3.5 py-2 rounded-xl bg-ios-green/15 text-ios-green text-xs font-bold';
+            } else if (Notification.permission === 'denied') {
+                statusEl.textContent = 'Заблокировано в Настройках iPhone';
+                btnEl.textContent = 'Как включить';
+            } else {
+                statusEl.textContent = isStandalone 
+                    ? 'Нажмите «Включить» для Push-баннеров' 
+                    : 'Откройте через «На экран Домой» для Push';
+            }
+        }
+
+        async function requestIosNotificationPermission() {
+            const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+            if (!('Notification' in window)) {
+                openIosPushInstallGuide();
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                testNotificationAlert();
+                return;
+            }
+
+            try {
+                const perm = await Notification.requestPermission();
+                updateNotificationStatusUI();
+                if (perm === 'granted') {
+                    triggerIslandNotification('Уведомления включены!', 'Теперь планер может присылать сигналы на ваш iPhone', '✅', 'Система');
+                } else {
+                    openIosPushInstallGuide();
+                }
+            } catch (e) {
+                openIosPushInstallGuide();
+            }
+        }
+
+        function openIosPushInstallGuide() {
+            document.getElementById('modal-title').textContent = 'Push-уведомления на iPhone';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="space-y-3 text-xs leading-relaxed">
+                    <div class="bg-ios-bg dark:bg-ios-darkSecondary p-3.5 rounded-2xl space-y-2">
+                        <p class="font-bold text-sm text-ios-blue">Способ 1: Бесплатные Push через Safari (iOS 16.4+)</p>
+                        <p>1. Нажмите внизу экрана Safari кнопку <b>«Поделиться»</b> <i class="fa-solid fa-arrow-up-from-bracket text-ios-blue"></i>.</p>
+                        <p>2. Выберите пункт <b>«На экран „Домой“»</b> и нажмите «Добавить».</p>
+                        <p>3. Откройте планер с рабочего стола iPhone и нажмите <b>«Включить»</b>.</p>
+                    </div>
+                    <div class="bg-ios-bg dark:bg-ios-darkSecondary p-3.5 rounded-2xl space-y-2">
+                        <p class="font-bold text-sm text-ios-green">Способ 2: 100% надежные будильники в Календаре iOS</p>
+                        <p>Нажмите кнопку <b>«В Календарь iOS»</b> — iPhone сам откроет стандартный Календарь и добавит ваши напоминания со звуковым сигналом даже при закрытом браузере!</p>
+                    </div>
+                    <button onclick="closeAllModals()" class="ios-btn w-full py-3 rounded-2xl bg-ios-blue text-white font-bold text-sm">Понятно</button>
+                </div>
+            `;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.getElementById('action-sheet').classList.remove('hidden-sheet');
+        }
+
+        // Генерация стандартного файла .ics для iPhone Calendar / Напоминаний с VALARM
+        function buildICSContent(remindersList) {
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//My Smart Planner iPhone//RU',
+                'CALSCALE:GREGORIAN',
+                'METHOD:PUBLISH'
+            ];
+
+            remindersList.forEach(rem => {
+                const cleanDate = rem.date.replace(/-/g, '');
+                const cleanTime = rem.time.replace(/:/g, '') + '00';
+                const dtStart = `${cleanDate}T${cleanTime}`;
+                
+                // Конец события +15 минут
+                const [hh, mm] = rem.time.split(':').map(Number);
+                const endMin = (mm + 15) % 60;
+                const endHour = (hh + Math.floor((mm + 15) / 60)) % 24;
+                const dtEnd = `${cleanDate}T${String(endHour).padStart(2, '0')}${String(endMin).padStart(2, '0')}00`;
+
+                lines.push('BEGIN:VEVENT');
+                lines.push(`UID:planner-${rem.id}-${Date.now()}@iphone.local`);
+                lines.push(`DTSTAMP:${cleanDate}T000000Z`);
+                lines.push(`DTSTART:${dtStart}`);
+                lines.push(`DTEND:${dtEnd}`);
+                lines.push(`SUMMARY:${rem.icon || '🔔'} ${rem.title}`);
+                lines.push('DESCRIPTION:Умное напоминание из вашего Планера для iPhone');
+
+                if (rem.repeat === 'daily') lines.push('RRULE:FREQ=DAILY');
+                else if (rem.repeat === 'weekdays') lines.push('RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR');
+                else if (rem.repeat === 'weekly') lines.push('RRULE:FREQ=WEEKLY');
+
+                // Системный звуковой сигнал iPhone в момент события и за 10 минут
+                lines.push('BEGIN:VALARM');
+                lines.push('TRIGGER:PT0M');
+                lines.push('ACTION:DISPLAY');
+                lines.push(`DESCRIPTION:${rem.title}`);
+                lines.push('END:VALARM');
+
+                lines.push('BEGIN:VALARM');
+                lines.push('TRIGGER:-PT10M');
+                lines.push('ACTION:DISPLAY');
+                lines.push(`DESCRIPTION:Через 10 мин: ${rem.title}`);
+                lines.push('END:VALARM');
+
+                lines.push('END:VEVENT');
+            });
+
+            lines.push('END:VCALENDAR');
+            return lines.join('\r\n');
+        }
+
+        function downloadICSFile(icsString, filename) {
+            const blob = new Blob([icsString], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportSingleReminderICS(id) {
+            const rem = appState.reminders.find(r => r.id === id);
+            if (!rem) return;
+            const ics = buildICSContent([rem]);
+            downloadICSFile(ics, `reminder_${rem.id}.ics`);
+            showToast('Открываем Календарь iPhone...');
+        }
+
+        function exportAllRemindersICS() {
+            const activeRems = appState.reminders.filter(r => r.active);
+            if (activeRems.length === 0) {
+                showToast('Нет активных напоминаний для экспорта');
+                return;
+            }
+            const ics = buildICSContent(activeRems);
+            downloadICSFile(ics, 'my_iphone_planner_reminders.ics');
+            showToast(`Экспортировано событий: ${activeRems.length}`);
+        }
+
+        // Инструкция и генератор шаблона для бесплатных сообщений в Telegram / Команды iOS
+        function openAutomationGuideModal() {
+            const stats = getFinanceStats();
+            const pendingTasks = appState.tasks.filter(t => !t.completed).length;
+            const summaryText = `📊 Сводка Планера:\n💰 Остаток бюджета: ${formatMoney(stats.balance)}\n🛡️ Лимит на сегодня: ${formatMoney(stats.dailySafeLimit)}\n✅ Осталось задач: ${pendingTasks}`;
+
+            document.getElementById('modal-title').textContent = 'Авто-сообщения на iPhone';
+            document.getElementById('modal-body').innerHTML = `
+                <div class="space-y-3.5 text-xs leading-relaxed">
+                    <div class="bg-ios-bg dark:bg-ios-darkSecondary p-3.5 rounded-2xl space-y-1.5">
+                        <div class="flex items-center gap-2 font-bold text-sm text-ios-blue">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Способ А: Приложение «Команды» (встроено в iPhone)</span>
+                        </div>
+                        <p class="text-ios-gray">Полностью бесплатно и без интернета iPhone сам будет присылать вам сообщение в iMessage / WhatsApp или показывать уведомление каждый день:</p>
+                        <ol class="list-decimal pl-4 space-y-1 pt-1">
+                            <li>Откройте стандартное приложение <b>«Команды»</b> → вкладка <b>«Автоматизация»</b>.</li>
+                            <li>Нажмите <b>«+» → «Время суток»</b> (например, 09:00 и 20:00) → «Немедленный запуск».</li>
+                            <li>Добавьте действие <b>«Показать уведомление»</b> или <b>«Отправить сообщение»</b> себе.</li>
+                        </ol>
+                    </div>
+
+                    <div class="bg-ios-bg dark:bg-ios-darkSecondary p-3.5 rounded-2xl space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-sm text-ios-teal">
+                            <i class="fa-brands fa-telegram"></i>
+                            <span>Способ Б: Бесплатный Telegram-бот (@BotFather)</span>
+                        </div>
+                        <p class="text-ios-gray">Создайте бесплатного бота в Telegram за 1 минуту, чтобы отправлять себе сводку дня в 1 тап:</p>
+                        <div class="bg-white dark:bg-ios-darkCard p-2.5 rounded-xl border border-ios-separator/50 dark:border-ios-darkSeparator font-mono text-[11px] whitespace-pre-line" id="summary-copy-box">${summaryText}</div>
+                        <button onclick="copySummaryToClipboard()" class="ios-btn w-full py-2.5 rounded-xl bg-ios-blue/15 text-ios-blue font-bold">
+                            <i class="fa-regular fa-copy mr-1"></i> Скопировать сводку для Telegram
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.getElementById('action-sheet').classList.remove('hidden-sheet');
+        }
+
+        function copySummaryToClipboard() {
+            const text = document.getElementById('summary-copy-box').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Сводка скопирована в буфер');
+        }
+
+        function testNotificationAlert() {
+            const stats = getFinanceStats();
+            triggerIslandNotification(
+                'Напоминание от Планера',
+                `Лимит на сегодня: ${formatMoney(stats.dailySafeLimit)}. Хорошего дня!`,
+                '🔔',
+                'Тест сигнала iPhone'
+            );
+        }
+
+        function checkScheduledReminders() {
+            const now = new Date();
+            const currentDate = now.toISOString().split('T')[0];
+            const currentTime = now.toTimeString().slice(0, 5);
+            const dayOfWeek = now.getDay(); // 0 = Вс, 1-5 = Пн-Пт
+
+            let updated = false;
+            appState.reminders.forEach(rem => {
+                if (!rem.active) return;
+
+                let dateMatches = false;
+                if (rem.repeat === 'once') dateMatches = (rem.date === currentDate);
+                else if (rem.repeat === 'daily') dateMatches = true;
+                else if (rem.repeat === 'weekdays') dateMatches = (dayOfWeek >= 1 && dayOfWeek <= 5);
+                else if (rem.repeat === 'weekly') {
+                    const origDay = new Date(rem.date).getDay();
+                    dateMatches = (origDay === dayOfWeek);
+                }
+
+                const triggerKey = `${currentDate}_${currentTime}`;
+                if (dateMatches && rem.time === currentTime && rem.lastTriggered !== triggerKey) {
+                    rem.lastTriggered = triggerKey;
+                    if (rem.repeat === 'once') rem.active = false;
+                    updated = true;
+
+                    triggerIslandNotification(
+                        rem.title,
+                        `Запланировано на ${rem.time} • Нажмите для просмотра`,
+                        rem.icon || '🔔',
+                        'Напоминание'
+                    );
+                }
+            });
+
+            if (updated) {
+                saveState();
+                renderReminders();
+            }
+        }
+
+        function toggleSmartReminders() {
+            appState.smartAutoRemind = document.getElementById('smart-auto-remind-toggle').checked;
+            saveState();
+            showToast(appState.smartAutoRemind ? 'Умный авто-контроль включен' : 'Авто-контроль выключен');
+        }
+
+        function renderReminders() {
+            const container = document.getElementById('reminders-list');
+            const activeCount = appState.reminders.filter(r => r.active).length;
+            const dot = document.getElementById('header-rem-dot');
+            if (dot) dot.style.display = activeCount > 0 ? 'block' : 'none';
+
+            // Обновляем мини-виджет на главном экране
+            const nextRem = appState.reminders.find(r => r.active);
+            const widgetRem = document.getElementById('today-widget-reminder');
+            if (widgetRem) {
+                widgetRem.textContent = nextRem ? `${nextRem.time} ${nextRem.title}` : 'Нет активных';
+            }
+
+            const repeatLabels = {
+                once: 'Один раз',
+                daily: 'Каждый день',
+                weekdays: 'По будням',
+                weekly: 'Раз в неделю'
+            };
+
+            if (appState.reminders.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-6 text-center text-ios-gray text-sm ios-card">
+                        Напоминаний пока нет. Нажмите «+ Создать».
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = appState.reminders.map(rem => `
+                <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 flex items-center justify-between gap-3 transition-opacity ${rem.active ? '' : 'opacity-55'}">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-2xl bg-ios-bg dark:bg-ios-darkSecondary flex items-center justify-center text-xl flex-shrink-0">
+                            ${rem.icon || '🔔'}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-base font-extrabold text-ios-blue">${rem.time}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-ios-bg dark:bg-ios-darkSecondary text-ios-gray">
+                                    ${repeatLabels[rem.repeat] || 'Один раз'}
+                                </span>
+                            </div>
+                            <p class="text-sm font-bold truncate mt-0.5">${rem.title}</p>
+                            <p class="text-[11px] text-ios-gray mt-0.5">Дата: ${rem.date}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button onclick="exportSingleReminderICS(${rem.id})" title="Добавить в Календарь iPhone" class="ios-btn w-8 h-8 rounded-xl bg-ios-red/10 text-ios-red flex items-center justify-center text-xs">
+                            <i class="fa-regular fa-calendar-plus"></i>
+                        </button>
+                        <button onclick="toggleReminderActive(${rem.id})" class="ios-btn w-8 h-8 rounded-xl ${rem.active ? 'bg-ios-green/15 text-ios-green' : 'bg-ios-bg dark:bg-ios-darkSecondary text-ios-gray'} flex items-center justify-center text-xs">
+                            <i class="fa-solid ${rem.active ? 'fa-bell' : 'fa-bell-slash'}"></i>
+                        </button>
+                        <button onclick="deleteReminder(${rem.id})" class="ios-btn w-8 h-8 rounded-xl text-ios-gray/60 hover:text-ios-red flex items-center justify-center text-xs">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleReminderActive(id) {
+            const rem = appState.reminders.find(r => r.id === id);
+            if (rem) {
+                rem.active = !rem.active;
+                saveState();
+                renderReminders();
+                showToast(rem.active ? 'Напоминание включено' : 'Напоминание выключено');
+            }
+        }
+
+        function deleteReminder(id) {
+            appState.reminders = appState.reminders.filter(r => r.id !== id);
+            saveState();
+            renderReminders();
+            showToast('Напоминание удалено');
+        }
+
+        // ==========================================
+        // 5. ВКЛАДКА "СЕГОДНЯ" (ЗАДАЧИ И ПРИВЫЧКИ)
+        // ==========================================
+        function renderToday() {
+            const totalTasks = appState.tasks.length;
+            const doneTasks = appState.tasks.filter(t => t.completed).length;
+            const totalHabits = appState.habits.length;
+            const doneHabits = appState.habits.filter(h => h.doneToday).length;
+
+            const totalItems = totalTasks + totalHabits;
+            const doneItems = doneTasks + doneHabits;
+            const percent = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
+
+            document.getElementById('daily-progress-percent').textContent = `${percent}%`;
+            document.getElementById('daily-progress-text').textContent = `${doneItems} из ${totalItems} пунктов`;
+
+            // Длина окружности 2 * pi * 32 ≈ 201
+            const circumference = 201;
+            const offset = circumference - (percent / 100) * circumference;
+            document.getElementById('daily-progress-ring').style.strokeDashoffset = offset;
+
+            const tipEl = document.getElementById('daily-smart-tip');
+            if (percent === 100 && totalItems > 0) {
+                tipEl.textContent = 'Идеально! Все задачи и привычки на сегодня выполнены.';
+            } else if (percent >= 60) {
+                tipEl.textContent = 'Отличный темп! Осталось совсем немного до 100%.';
+            } else if (totalItems === 0) {
+                tipEl.textContent = 'Нажмите «+», чтобы добавить задачи на сегодня.';
+            } else {
+                const highLeft = appState.tasks.filter(t => !t.completed && t.priority === 'high').length;
+                tipEl.textContent = highLeft > 0 
+                    ? `Важных задач осталось: ${highLeft}. Начните с них!` 
+                    : 'Распределите силы равномерно до вечера.';
+            }
+
+            appState.weeklyProductivity[6] = percent;
+
+            // Обновляем виджет бюджета на главном экране
+            const stats = getFinanceStats();
+            document.getElementById('today-widget-limit').textContent = formatMoney(stats.dailySafeLimit);
+
+            // Рендер привычек
+            const habitsContainer = document.getElementById('habits-list');
+            habitsContainer.innerHTML = appState.habits.map(habit => `
+                <div onclick="toggleHabit(${habit.id})" class="ios-btn flex-shrink-0 w-28 p-3 rounded-[20px] border transition-all cursor-pointer ${
+                    habit.doneToday 
+                    ? 'bg-gradient-to-br from-ios-blue to-ios-indigo text-white border-transparent shadow-md shadow-ios-blue/20' 
+                    : 'bg-white dark:bg-ios-darkCard border-ios-separator/40 dark:border-ios-darkSeparator ios-card'
+                }">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xl">${habit.icon}</span>
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                            habit.doneToday ? 'bg-white/20 text-white' : 'bg-ios-orange/15 text-ios-orange'
+                        }">🔥 ${habit.streak}д</span>
+                    </div>
+                    <p class="text-xs font-bold truncate">${habit.name}</p>
+                    <p class="text-[10px] mt-0.5 ${habit.doneToday ? 'text-blue-100' : 'text-ios-gray'}">
+                        ${habit.doneToday ? 'Выполнено ✓' : 'Отметить'}
+                    </p>
+                </div>
+            `).join('');
+
+            // Рендер задач
+            const filteredTasks = taskFilter === 'active' 
+                ? appState.tasks.filter(t => !t.completed) 
+                : appState.tasks;
+
+            const priorityBadges = {
+                high: '<span class="w-2 h-2 rounded-full bg-ios-red inline-block"></span>',
+                medium: '<span class="w-2 h-2 rounded-full bg-ios-orange inline-block"></span>',
+                low: '<span class="w-2 h-2 rounded-full bg-ios-green inline-block"></span>'
+            };
+
+            const tasksContainer = document.getElementById('tasks-list');
+            if (filteredTasks.length === 0) {
+                tasksContainer.innerHTML = `
+                    <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-6 text-center text-ios-gray text-sm ios-card">
+                        Задач в этом списке нет
+                    </div>`;
+            } else {
+                tasksContainer.innerHTML = filteredTasks.map(task => `
+                    <div class="bg-white dark:bg-ios-darkCard rounded-[20px] p-3.5 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 flex items-center justify-between gap-3">
+                        <button onclick="toggleTask(${task.id})" class="w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                            task.completed ? 'bg-ios-green border-ios-green text-white' : 'border-ios-gray/50'
+                        }">
+                            ${task.completed ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                        </button>
+                        <div onclick="toggleTask(${task.id})" class="flex-1 min-w-0 cursor-pointer">
+                            <p class="text-sm font-semibold truncate ${task.completed ? 'line-through text-ios-gray' : ''}">${task.title}</p>
+                            <div class="flex items-center gap-2 mt-1 text-xs text-ios-gray">
+                                <span><i class="fa-regular fa-clock mr-1"></i>${task.time}</span>
+                                <span>•</span>
+                                <span class="flex items-center gap-1">${priorityBadges[task.priority]} ${
+                                    task.priority === 'high' ? 'Важно' : task.priority === 'medium' ? 'Средне' : 'Обычно'
+                                }</span>
+                            </div>
+                        </div>
+                        <button onclick="deleteTask(${task.id})" class="text-ios-gray/50 hover:text-ios-red p-1.5">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function setTaskFilter(filter) {
+            taskFilter = filter;
+            document.getElementById('filter-all').className = filter === 'all' 
+                ? 'px-3 py-1 rounded-lg font-semibold bg-white dark:bg-ios-darkCard shadow-sm' 
+                : 'px-3 py-1 rounded-lg font-semibold text-ios-gray';
+            document.getElementById('filter-active').className = filter === 'active' 
+                ? 'px-3 py-1 rounded-lg font-semibold bg-white dark:bg-ios-darkCard shadow-sm' 
+                : 'px-3 py-1 rounded-lg font-semibold text-ios-gray';
+            renderToday();
+        }
+
+        function toggleTask(id) {
+            const task = appState.tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveState();
+                renderToday();
+            }
+        }
+
+        function deleteTask(id) {
+            appState.tasks = appState.tasks.filter(t => t.id !== id);
+            saveState();
+            renderToday();
+            showToast('Задача удалена');
+        }
+
+        function toggleHabit(id) {
+            const habit = appState.habits.find(h => h.id === id);
+            if (habit) {
+                habit.doneToday = !habit.doneToday;
+                habit.streak += habit.doneToday ? 1 : -1;
+                if (habit.streak < 0) habit.streak = 0;
+                saveState();
+                renderToday();
+            }
+        }
+
+        // ==========================================
+        // 6. ВКЛАДКА "ФИНАНСЫ" (АВТО-РАСЧЕТЫ)
+        // ==========================================
+        function getFinanceStats() {
+            const income = appState.transactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+            const expense = appState.transactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + Number(t.amount), 0);
+            const balance = income - expense;
+            const savingsRate = income > 0 ? Math.max(0, Math.round(((income - expense) / income) * 100)) : 0;
+
+            const now = new Date();
+            const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            const daysLeft = Math.max(1, lastDay - now.getDate() + 1);
+            const dailySafeLimit = balance > 0 ? Math.floor(balance / daysLeft) : 0;
+
+            return { income, expense, balance, savingsRate, daysLeft, dailySafeLimit };
+        }
+
+        function renderFinance() {
+            const stats = getFinanceStats();
+
+            document.getElementById('fin-balance').textContent = formatMoney(stats.balance);
+            document.getElementById('fin-income').textContent = formatMoney(stats.income);
+            document.getElementById('fin-expense').textContent = formatMoney(stats.expense);
+            document.getElementById('fin-savings-badge').textContent = `Копилка: ${stats.savingsRate}%`;
+
+            document.getElementById('daily-safe-limit').textContent = formatMoney(stats.dailySafeLimit);
+            document.getElementById('days-left-label').textContent = `Осталось ${stats.daysLeft} дн. в этом месяце`;
+            document.getElementById('today-widget-limit').textContent = formatMoney(stats.dailySafeLimit);
+
+            const usedPercent = stats.income > 0 ? Math.min(100, Math.round((stats.expense / stats.income) * 100)) : 0;
+            document.getElementById('budget-used-percent').textContent = `${usedPercent}%`;
+            const bar = document.getElementById('budget-progress-bar');
+            bar.style.width = `${usedPercent}%`;
+            bar.className = `h-full rounded-full transition-all duration-500 ${
+                usedPercent > 85 ? 'bg-ios-red' : usedPercent > 65 ? 'bg-ios-orange' : 'bg-ios-blue'
+            }`;
+
+            const catIcons = {
+                'Еда': '🍔', 'Транспорт': '🚕', 'Жильё': '🏠', 'Развлечения': '🎬',
+                'Здоровье': '💊', 'Одежда': '👕', 'Зарплата': '💰', 'Фриланс': '💻', 'Подарки': '🎁'
+            };
+
+            const listEl = document.getElementById('transactions-list');
+            if (appState.transactions.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-sm text-ios-gray">Операций пока нет</div>`;
+            } else {
+                const sorted = [...appState.transactions].reverse();
+                listEl.innerHTML = sorted.map(tr => `
+                    <div class="p-3.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl bg-ios-bg dark:bg-ios-darkSecondary flex items-center justify-center text-lg flex-shrink-0">
+                                ${catIcons[tr.category] || '💳'}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold truncate">${tr.category}</p>
+                                <p class="text-xs text-ios-gray truncate">${tr.note || tr.date}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 flex-shrink-0">
+                            <span class="text-sm font-extrabold ${tr.type === 'income' ? 'text-ios-green' : 'text-black dark:text-white'}">
+                                ${tr.type === 'income' ? '+' : '−'}${formatMoney(tr.amount)}
+                            </span>
+                            <button onclick="deleteTransaction(${tr.id})" class="text-ios-gray/50 hover:text-ios-red p-1">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function deleteTransaction(id) {
+            appState.transactions = appState.transactions.filter(t => t.id !== id);
+            saveState();
+            renderFinance();
+            showToast('Запись удалена');
+        }
+
+        // ==========================================
+        // 7. ВКЛАДКА "ЦЕЛИ" И КАЛЬКУЛЯТОР
+        // ==========================================
+        function calculateQuickGoal() {
+            const amount = parseFloat(document.getElementById('calc-amount').value) || 0;
+            const months = Math.max(1, parseInt(document.getElementById('calc-months').value) || 1);
+            
+            document.getElementById('calc-res-day').textContent = formatMoney(amount / (months * 30));
+            document.getElementById('calc-res-week').textContent = formatMoney(amount / (months * 4.33));
+            document.getElementById('calc-res-month').textContent = formatMoney(amount / months);
+        }
+
+        function renderGoals() {
+            const container = document.getElementById('goals-list');
+            if (appState.goals.length === 0) {
+                container.innerHTML = `<div class="bg-white dark:bg-ios-darkCard rounded-2xl p-6 text-center text-sm text-ios-gray ios-card">Активных целей пока нет</div>`;
+                return;
+            }
+
+            container.innerHTML = appState.goals.map(goal => {
+                const remaining = Math.max(0, goal.target - goal.saved);
+                const percent = Math.min(100, Math.round((goal.saved / goal.target) * 100));
+                const monthlyNeed = goal.monthsLeft > 0 ? Math.ceil(remaining / goal.monthsLeft) : remaining;
+
+                return `
+                <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 ios-card border border-ios-separator/40 dark:border-ios-darkSeparator/50 space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="w-11 h-11 rounded-2xl bg-ios-bg dark:bg-ios-darkSecondary flex items-center justify-center text-xl">${goal.icon || '🎯'}</span>
+                            <div>
+                                <h4 class="text-sm font-bold">${goal.title}</h4>
+                                <p class="text-xs text-ios-gray">Срок: ${goal.monthsLeft} мес. • По ${formatMoney(monthlyNeed)}/мес</p>
+                            </div>
+                        </div>
+                        <button onclick="deleteGoal(${goal.id})" class="text-ios-gray/50 hover:text-ios-red p-1">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="font-bold text-ios-blue">${formatMoney(goal.saved)} <span class="text-ios-gray font-normal">из ${formatMoney(goal.target)}</span></span>
+                            <span class="font-extrabold">${percent}%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-ios-bg dark:bg-ios-darkSecondary rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-ios-blue to-ios-green rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-1">
+                        <button onclick="topUpGoal(${goal.id}, 5000)" class="ios-btn flex-1 py-2 rounded-xl bg-ios-bg dark:bg-ios-darkSecondary text-xs font-bold text-ios-blue">+ 5 000 ₽</button>
+                        <button onclick="topUpGoal(${goal.id}, ${monthlyNeed})" class="ios-btn flex-1 py-2 rounded-xl bg-ios-blue/12 text-xs font-bold text-ios-blue">+ Взнос (${formatMoney(monthlyNeed)})</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function topUpGoal(id, amount) {
+            const goal = appState.goals.find(g => g.id === id);
+            if (goal) {
+                goal.saved = Math.min(goal.target, goal.saved + amount);
+                saveState();
+                renderGoals();
+                showToast(`Пополнено на ${formatMoney(amount)}`);
+            }
+        }
+
+        function deleteGoal(id) {
+            appState.goals = appState.goals.filter(g => g.id !== id);
+            saveState();
+            renderGoals();
+            showToast('Цель удалена');
+        }
+
+        // ==========================================
+        // 8. ГРАФИКИ И АНАЛИТИКА (CHART.JS)
+        // ==========================================
+        function renderCharts() {
+            if (typeof Chart === 'undefined') return;
+
+            const stats = getFinanceStats();
+            const isDark = appState.theme === 'dark';
+            const textColor = isDark ? '#EBEBF5' : '#3A3A3C';
+            const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+
+            const dayOfMonth = Math.max(1, new Date().getDate());
+            document.getElementById('stat-avg-daily').textContent = formatMoney(stats.expense / dayOfMonth);
+
+            const catMap = {};
+            appState.transactions.filter(t => t.type === 'expense').forEach(t => {
+                catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount);
+            });
+
+            let topCat = 'Нет трат';
+            let topSum = 0;
+            for (const [cat, sum] of Object.entries(catMap)) {
+                if (sum > topSum) {
+                    topSum = sum;
+                    topCat = cat;
+                }
+            }
+            document.getElementById('stat-top-category').textContent = topCat;
+            document.getElementById('stat-top-category-sum').textContent = formatMoney(topSum);
+
+            const avgProd = Math.round(appState.weeklyProductivity.reduce((a, b) => a + b, 0) / appState.weeklyProductivity.length);
+            document.getElementById('stat-productivity').textContent = `${avgProd}%`;
+
+            const monthlySurplus = Math.max(0, stats.balance);
+            document.getElementById('stat-year-forecast').textContent = formatMoney(monthlySurplus * 12);
+
+            Object.values(charts).forEach(chart => chart.destroy());
+
+            // 1. Кольцевая диаграмма расходов
+            const ctxDoughnut = document.getElementById('expenseDoughnutChart').getContext('2d');
+            const labels = Object.keys(catMap);
+            const values = Object.values(catMap);
+
+            charts.doughnut = new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: {
+                    labels: labels.length ? labels : ['Нет данных'],
+                    datasets: [{
+                        data: values.length ? values : [1],
+                        backgroundColor: values.length 
+                            ? ['#007AFF', '#34C759', '#FF9500', '#AF52DE', '#FF3B30', '#5AC8FA', '#FF2D55'] 
+                            : ['#8E8E93'],
+                        borderWidth: 0,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: textColor, boxWidth: 12, font: { size: 11, family: '-apple-system, sans-serif' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. Доходы vs Расходы
+            const ctxBar = document.getElementById('incomeExpenseBarChart').getContext('2d');
+            charts.bar = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Доходы', 'Расходы', 'Остаток'],
+                    datasets: [{
+                        data: [stats.income, stats.expense, Math.max(0, stats.balance)],
+                        backgroundColor: ['#34C759', '#FF3B30', '#007AFF'],
+                        borderRadius: 12,
+                        barThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11, weight: 'bold' } } }
+                    }
+                }
+            });
+
+            // 3. Продуктивность за 7 дней
+            const ctxLine = document.getElementById('productivityLineChart').getContext('2d');
+            charts.line = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Сегодня'],
+                    datasets: [{
+                        data: appState.weeklyProductivity,
+                        borderColor: '#AF52DE',
+                        backgroundColor: 'rgba(175, 82, 222, 0.16)',
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#AF52DE',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // 4. Прогноз роста капитала на 12 месяцев
+            const ctxForecast = document.getElementById('capitalForecastChart').getContext('2d');
+            const monthNames = ['1м', '2м', '3м', '4м', '5м', '6м', '7м', '8м', '9м', '10м', '11м', '12м'];
+            const totalSavedNow = appState.goals.reduce((s, g) => s + g.saved, 0);
+            const forecastData = monthNames.map((_, idx) => totalSavedNow + monthlySurplus * (idx + 1));
+
+            charts.forecast = new Chart(ctxForecast, {
+                type: 'line',
+                data: {
+                    labels: monthNames,
+                    datasets: [{
+                        data: forecastData,
+                        borderColor: '#34C759',
+                        backgroundColor: 'rgba(52, 199, 89, 0.16)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#34C759'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 9. МОДАЛЬНЫЕ ОКНА ДОБАВЛЕНИЯ И НАСТРОЕК
+        // ==========================================
+        function handleFloatingAdd() {
+            if (currentTab === 'today') openModal('task');
+            else if (currentTab === 'reminders') openModal('reminder');
+            else if (currentTab === 'finance') openModal('finance', 'expense');
+            else if (currentTab === 'goals') openModal('goal');
+            else openModal('reminder');
+        }
+
+        function openModal(type, subType = '') {
+            const titleEl = document.getElementById('modal-title');
+            const bodyEl = document.getElementById('modal-body');
+
+            if (type === 'task') {
+                titleEl.textContent = 'Новая задача';
+                bodyEl.innerHTML = `
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Что нужно сделать?</label>
+                        <input type="text" id="inp-task-title" placeholder="Например: Оплатить интернет" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Время</label>
+                            <input type="time" id="inp-task-time" value="14:00" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Приоритет</label>
+                            <select id="inp-task-priority" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                                <option value="high">🔴 Важно</option>
+                                <option value="medium" selected>🟠 Средний</option>
+                                <option value="low">🟢 Обычный</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button onclick="submitTask()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md">Добавить задачу</button>
+                `;
+            } else if (type === 'reminder') {
+                titleEl.textContent = 'Новое напоминание';
+                bodyEl.innerHTML = `
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Текст сообщения / сигнала</label>
+                        <input type="text" id="inp-rem-title" placeholder="Например: Перевести деньги на карту" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Дата</label>
+                            <input type="date" id="inp-rem-date" value="${getTodayStr(0)}" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Точное время</label>
+                            <input type="time" id="inp-rem-time" value="${getNextHourTime()}" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Повтор</label>
+                            <select id="inp-rem-repeat" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                                <option value="once">Один раз</option>
+                                <option value="daily" selected>Каждый день</option>
+                                <option value="weekdays">По будням (Пн-Пт)</option>
+                                <option value="weekly">Каждую неделю</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Значок</label>
+                            <select id="inp-rem-icon" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3 py-2.5 text-sm">
+                                <option value="🔔">🔔 Стандартный</option>
+                                <option value="💰">💰 Финансы / Оплата</option>
+                                <option value="💊">💊 Здоровье / Витамины</option>
+                                <option value="📞">📞 Звонок / Встреча</option>
+                                <option value="🎯">🎯 Цель / Привычка</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2.5 bg-ios-bg dark:bg-ios-darkSecondary p-3 rounded-xl cursor-pointer">
+                        <input type="checkbox" id="inp-rem-ics" checked class="w-4 h-4 accent-ios-blue rounded">
+                        <span class="text-xs font-medium">Сразу добавить в Календарь iPhone (.ics) для 100% Push</span>
+                    </label>
+                    <button onclick="submitReminder()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md">Сохранить напоминание</button>
+                `;
+            } else if (type === 'habit') {
+                titleEl.textContent = 'Новая привычка';
+                bodyEl.innerHTML = `
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Название привычки</label>
+                        <input type="text" id="inp-habit-name" placeholder="Например: Медитация 10 мин" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Выберите иконку</label>
+                        <select id="inp-habit-icon" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm">
+                            <option value="💧">💧 Вода / Здоровье</option>
+                            <option value="🏃‍♂️">🏃‍♂️ Спорт / Активность</option>
+                            <option value="📚">📚 Чтение / Учёба</option>
+                            <option value="🧘">🧘 Спокойствие / Сон</option>
+                            <option value="💰">💰 Финансовая дисциплина</option>
+                        </select>
+                    </div>
+                    <button onclick="submitHabit()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md">Создать привычку</button>
+                `;
+            } else if (type === 'finance') {
+                const isInc = subType === 'income';
+                titleEl.textContent = isInc ? 'Новый доход' : 'Новый расход';
+                bodyEl.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2 bg-ios-bg dark:bg-ios-darkSecondary p-1 rounded-xl">
+                        <button type="button" onclick="openModal('finance', 'expense')" class="py-2 rounded-lg text-xs font-bold ${!isInc ? 'bg-white dark:bg-ios-darkCard text-ios-red shadow-sm' : 'text-ios-gray'}">Расход</button>
+                        <button type="button" onclick="openModal('finance', 'income')" class="py-2 rounded-lg text-xs font-bold ${isInc ? 'bg-white dark:bg-ios-darkCard text-ios-green shadow-sm' : 'text-ios-gray'}">Доход</button>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Сумма (₽)</label>
+                        <input type="number" id="inp-fin-amount" placeholder="0" inputmode="decimal" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-ios-blue">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Категория</label>
+                        <select id="inp-fin-cat" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm">
+                            ${isInc 
+                                ? '<option value="Зарплата">💰 Зарплата</option><option value="Фриланс">💻 Фриланс</option><option value="Подарки">🎁 Подарки / Бонусы</option>'
+                                : '<option value="Еда">🍔 Еда и продукты</option><option value="Транспорт">🚕 Транспорт</option><option value="Жильё">🏠 Жильё и ЖКХ</option><option value="Развлечения">🎬 Развлечения</option><option value="Здоровье">💊 Здоровье</option><option value="Одежда">👕 Одежда и покупки</option>'
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Комментарий</label>
+                        <input type="text" id="inp-fin-note" placeholder="Например: Кофе и обед" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <button onclick="submitTransaction('${isInc ? 'income' : 'expense'}')" class="ios-btn w-full py-3.5 rounded-2xl ${isInc ? 'bg-ios-green' : 'bg-ios-blue'} text-white font-bold text-sm shadow-md">
+                        Сохранить операцию
+                    </button>
+                `;
+            } else if (type === 'goal') {
+                titleEl.textContent = 'Новая цель';
+                bodyEl.innerHTML = `
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Название цели</label>
+                        <input type="text" id="inp-goal-title" placeholder="Например: MacBook Air" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-3 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Нужно (₽)</label>
+                            <input type="number" id="inp-goal-target" placeholder="120000" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-ios-gray block mb-1">Уже есть (₽)</label>
+                            <input type="number" id="inp-goal-saved" value="0" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-ios-gray block mb-1">Срок (месяцев)</label>
+                        <input type="number" id="inp-goal-months" value="6" min="1" class="w-full bg-ios-bg dark:bg-ios-darkSecondary rounded-xl px-3.5 py-2.5 text-sm">
+                    </div>
+                    <button onclick="submitGoal()" class="ios-btn w-full py-3.5 rounded-2xl bg-ios-blue text-white font-bold text-sm shadow-md">Создать цель</button>
+                `;
+            }
+
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.getElementById('action-sheet').classList.remove('hidden-sheet');
+        }
+
+        function openSettingsModal() {
+            document.getElementById('modal-title').textContent = 'Настройки и данные';
+            document.getElementById('modal-body').innerHTML = `
+                <p class="text-xs text-ios-gray leading-relaxed">
+                    Все ваши данные хранятся локально в памяти вашего iPhone. Для работы как полноценное приложение нажмите в Safari <b>Поделиться → На экран «Домой»</b>.
+                </p>
+                <div class="space-y-2.5 pt-2">
+                    <button onclick="exportBackupJSON()" class="ios-btn w-full py-3 rounded-2xl bg-ios-blue/12 text-ios-blue font-bold text-sm">
+                        <i class="fa-solid fa-download mr-1.5"></i> Скачать резервную копию (JSON)
+                    </button>
+                    <button onclick="resetToDemo()" class="ios-btn w-full py-3 rounded-2xl bg-ios-bg dark:bg-ios-darkSecondary text-ios-gray font-bold text-sm">
+                        <i class="fa-solid fa-rotate-left mr-1.5"></i> Восстановить демо-примеры
+                    </button>
+                    <button onclick="clearAllData()" class="ios-btn w-full py-3 rounded-2xl bg-ios-red/10 text-ios-red font-bold text-sm">
+                        <i class="fa-solid fa-trash mr-1.5"></i> Очистить всё и начать с нуля
+                    </button>
+                </div>
+            `;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.getElementById('action-sheet').classList.remove('hidden-sheet');
+        }
+
+        function exportBackupJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `planner_backup_${getTodayStr(0)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Резервная копия сохранена');
+        }
+
+        function closeAllModals() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+            document.getElementById('action-sheet').classList.add('hidden-sheet');
+        }
+
+        // ==========================================
+        // 10. СОХРАНЕНИЕ ФОРМ И УМНЫЕ ПРОВЕРКИ
+        // ==========================================
+        function submitTask() {
+            const title = document.getElementById('inp-task-title').value.trim();
+            if (!title) return showToast('Введите название задачи');
+            const time = document.getElementById('inp-task-time').value || '12:00';
+            const priority = document.getElementById('inp-task-priority').value;
+
+            appState.tasks.unshift({ id: Date.now(), title, time, priority, completed: false });
+            saveState();
+            renderToday();
+            closeAllModals();
+            showToast('Задача добавлена');
+        }
+
+        function submitReminder() {
+            const title = document.getElementById('inp-rem-title').value.trim();
+            if (!title) return showToast('Введите текст напоминания');
+            const date = document.getElementById('inp-rem-date').value || getTodayStr(0);
+            const time = document.getElementById('inp-rem-time').value || getNextHourTime();
+            const repeat = document.getElementById('inp-rem-repeat').value;
+            const icon = document.getElementById('inp-rem-icon').value;
+            const addToIosCal = document.getElementById('inp-rem-ics').checked;
+
+            const newRem = {
+                id: Date.now(),
+                title,
+                date,
+                time,
+                repeat,
+                icon,
+                active: true,
+                lastTriggered: ''
+            };
+
+            appState.reminders.unshift(newRem);
+            saveState();
+            renderReminders();
+            closeAllModals();
+
+            if (addToIosCal) {
+                const ics = buildICSContent([newRem]);
+                downloadICSFile(ics, `reminder_${newRem.id}.ics`);
+                showToast('Добавлено + экспорт в Календарь iOS');
+            } else {
+                showToast('Напоминание запланировано');
+            }
+        }
+
+        function submitHabit() {
+            const name = document.getElementById('inp-habit-name').value.trim();
+            if (!name) return showToast('Введите название привычки');
+            const icon = document.getElementById('inp-habit-icon').value;
+
+            appState.habits.push({ id: Date.now(), name, icon, streak: 1, doneToday: false });
+            saveState();
+            renderToday();
+            closeAllModals();
+            showToast('Привычка создана');
+        }
+
+        function submitTransaction(type) {
+            const amount = parseFloat(document.getElementById('inp-fin-amount').value);
+            if (!amount || amount <= 0) return showToast('Укажите корректную сумму');
+            const category = document.getElementById('inp-fin-cat').value;
+            const note = document.getElementById('inp-fin-note').value.trim();
+            const date = getTodayStr(0);
+
+            const prevStats = getFinanceStats();
+            appState.transactions.push({ id: Date.now(), type, category, amount, note, date });
+            saveState();
+            renderFinance();
+            if (currentTab === 'analytics') renderCharts();
+            closeAllModals();
+
+            // Умный авто-контроль: если расход превысил безопасный дневной лимит
+            if (type === 'expense' && appState.smartAutoRemind && amount > prevStats.dailySafeLimit && prevStats.dailySafeLimit > 0) {
+                const newStats = getFinanceStats();
+                triggerIslandNotification(
+                    'Превышен дневной лимит!',
+                    `Трата ${formatMoney(amount)} > лимита. Новый лимит: ${formatMoney(newStats.dailySafeLimit)}/день`,
+                    '⚠️',
+                    'Умный контроль бюджета'
+                );
+            } else {
+                showToast(type === 'income' ? 'Доход учтён' : 'Расход записан');
+            }
+        }
+
+        function submitGoal() {
+            const title = document.getElementById('inp-goal-title').value.trim();
+            const target = parseFloat(document.getElementById('inp-goal-target').value);
+            const saved = parseFloat(document.getElementById('inp-goal-saved').value) || 0;
+            const monthsLeft = parseInt(document.getElementById('inp-goal-months').value) || 6;
+
+            if (!title || !target || target <= 0) return showToast('Заполните название и сумму');
+
+            appState.goals.push({ id: Date.now(), title, target, saved, monthsLeft, icon: '🎯' });
+            saveState();
+            renderGoals();
+            closeAllModals();
+            showToast('Новая цель создана');
+        }
+
+        function resetToDemo() {
+            appState = JSON.parse(JSON.stringify(defaultData));
+            saveState();
+            renderAll();
+            closeAllModals();
+            showToast('Демо-данные восстановлены');
+        }
+
+        function clearAllData() {
+            appState.tasks = [];
+            appState.habits = [];
+            appState.reminders = [];
+            appState.transactions = [];
+            appState.goals = [];
+            appState.weeklyProductivity = [0, 0, 0, 0, 0, 0, 0];
+            saveState();
+            renderAll();
+            closeAllModals();
+            showToast('Все данные очищены');
+        }
+
+        function renderAll() {
+            renderToday();
+            renderReminders();
+            renderFinance();
+            renderGoals();
+            if (currentTab === 'analytics') renderCharts();
+        }
+    </script>
+</body>
+</html>
